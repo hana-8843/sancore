@@ -1,0 +1,109 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三核演义 · 架构微重构结构图</title>
+<style>
+*{box-sizing:border-box;margin:0}body{background:#e9e2d4;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#2b2118}
+.page{width:390px;max-width:100vw;margin:0 auto;padding:14px 12px 20px;background:#f7f1e3}
+h1{font-size:21px;line-height:1.25} .sub{font-size:12px;color:#6b5a44;margin:4px 0 10px;line-height:1.5}
+.verdict{background:#2b2118;color:#ffe9b8;border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.55;margin-bottom:10px}
+.verdict b{color:#fff}
+h2{font-size:14px;margin:14px 0 6px} h2 span{color:#a33;font-size:12px}
+.box{background:#fffdf7;border:2px solid #8a7355;border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.55}
+.box b.t{font-size:13.5px} code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;background:#f0e6d2;padding:0 3px;border-radius:3px}
+.arrow{text-align:center;font-size:15px;color:#a33;line-height:1.1;padding:2px 0;font-weight:700}
+.arrow small{display:block;font-size:10.5px;color:#6b5a44;font-weight:400}
+.row{display:flex;gap:8px}.row>.box{flex:1}
+.now{border-style:dashed;border-color:#b09a76;background:#f3ecdc;color:#5c4c36}
+.bad{color:#a33;font-weight:700}.ok{color:#1d7a3a;font-weight:700}
+ul{padding-left:16px}li{margin:1px 0}
+table{width:100%;border-collapse:collapse;font-size:11.5px;background:#fffdf7}
+th,td{border:1px solid #c9b896;padding:4px 5px;text-align:left;line-height:1.4}th{background:#efe4cb}
+.red{border-color:#a33;background:#fff6f2}
+.foot{font-size:11px;color:#6b5a44;line-height:1.6;margin-top:12px;border-top:1px dashed #b09a76;padding-top:8px}
+.tag{display:inline-block;background:#a33;color:#fff;border-radius:4px;padding:0 5px;font-size:10.5px;margin-right:4px}
+.tag.g{background:#1d7a3a}.tag.n{background:#8a7355}
+</style></head><body><div class="page">
+<h1>《三核演义》架构/UI 微重构</h1>
+<div class="sub">一页结构图 · 回合已按裁决彻底删除、根已接实时 · 重构代码待看图批准</div>
+<div class="verdict">Takuma 裁决落地：<b>轻科技帧不过、不如原版 → 换皮取消，脸保留，style 下线。</b><br>Takuma 原话护栏：<b>部落移，江湖留。</b>改走架构微重构：只动结构，不动长相（抽屉除外）。</div>
+
+<h2>现状（为什么要拆）</h2>
+<div class="box now">
+<code>live.html</code> 1359 行一锅：时钟+状态派生+渲染+台词+输入<br>
+<code>rt-engine.js</code> 688 行：引擎内嵌全部台词字符串<br>
+<span class="ok">回合版已删</span>：turn/engine/sim 站上彻底删除不归档，根 index 已接实时<br>
+<span class="bad">平行账 · 双时钟 · 每 tick 重建 DOM · 文案散在逻辑里</span>
+</div>
+
+<h2>目标结构 <span>数据单向流动，箭头 = 只许这个方向依赖</span></h2>
+
+<div class="row">
+<div class="box"><b class="t">① cfg.js</b><br>单一 CFG，真值唯一出处<br>数值/价格/阈值/阵营/人群<br><span class="ok">模拟直读它，无副本无覆盖</span></div>
+<div class="box"><b class="t">③ copy.js</b><br>台词全数据化<br>投诉/江湖/气泡/横幅池<br><span class="ok">逻辑零字符串</span></div>
+</div>
+<div class="arrow">↓<small>只读引用</small></div>
+<div class="box"><b class="t">② engine.js（纯）</b> 状态 + 规则，<span class="bad">不碰 DOM、不读时钟、不拼文案</span>
+<ul>
+<li>输入：<code>step(state, dt)</code> / <code>act(state, key)</code></li>
+<li>输出：新状态 + 事件队列 <code>{kind, key, params}</code></li>
+<li>份额单一分账：人群矩阵为真值，总份额=加权和派生，无平行账</li>
+<li>浏览器与 Node 模拟跑同一份文件</li>
+</ul></div>
+<div class="arrow">↓<small>状态快照 + 事件（只读）</small></div>
+<div class="box"><b class="t">④ app.js（壳 · 单一时钟）</b>
+<ul>
+<li>全站唯一 <code>requestAnimationFrame</code>；<code>timescale</code> 只在一处（菜单 0.25× / 暂停 0 / 正常 1）</li>
+<li><code>dtGame = dtReal × timescale</code> → 固定步长累加器喂引擎</li>
+<li>juice/滚动数字吃同一帧时间 → <span class="ok">根治双时钟</span></li>
+<li>输入（tap 判定）只翻译成 <code>act()</code>，不改状态</li>
+</ul></div>
+<div class="arrow">↓<small>差分指令</small></div>
+<div class="box"><b class="t">② render.js（只读差分）</b>
+<ul>
+<li>DOM 一次建好、原地更新：只改变化的文本/宽度/类名</li>
+<li><span class="ok">不再每 tick innerHTML 重建</span>（点卡/过渡/命中一并稳）</li>
+<li>事件 key → 查 copy.js 渲染气泡/横幅/江湖</li>
+</ul></div>
+
+<h2>⑤ 页面收拢</h2>
+<table>
+<tr><th>去向</th><th>文件</th></tr>
+<tr><td><span class="tag g">唯一壳</span></td><td><code>index.html</code> = 实时接根（单版）；<code>live.html</code> 同内容别名保旧链，重构后单壳单 rt-engine</td></tr>
+<tr><td><span class="tag n">archive/</span></td><td>只进 <code>tribe · map · faces · style</code>（tribe-full 随 tribe）；<span class="bad">回合不进 archive，站上彻底删</span></td></tr>
+<tr><td><span class="tag">唯一 UI 变体</span></td><td>抽屉新战况：<b>简气泡 + 快账</b>，别数据腔。这是<b>唯一</b>允许动的视觉</td></tr>
+</table>
+
+<h2>红线（不动）</h2>
+<div class="box red">
+除抽屉外视觉一概不动：<b>三张脸 · 支持条 · 木饼 · 仓库箱堆 · 全部 juice</b> 原样保留。<br>
+轻科技的令牌/细线/圆环<b>一概不用</b>，不留半截换皮。
+</div>
+
+<h2>护栏交接 <span>部落移 · 江湖留（Takuma 原话）</span></h2>
+<div class="row">
+<div class="box"><b class="t">✕ 部落视觉：清</b>
+<ul><li>大陆 / 地图链</li><li>篝火 · 帐篷</li><li>部落剪影（含抽屉里的）</li><li>一切部落素材与命名</li></ul></div>
+<div class="box"><b class="t">✓ 江湖文化：留</b>
+<ul><li>黑话 · 江湖快讯</li><li>赠礼 · 捧场</li><li>跑路 · 喝茶</li><li>投诉气泡的人话</li></ul></div>
+</div>
+<div class="box" style="margin-top:8px"><b>承重不净：</b>清部落只清皮，不许连带清掉承重件——三张脸、支持条、木饼、仓库、juice、江湖文案池全部原样承重。抽屉新战况只做<b>简气泡 + 快账</b>（谁涨谁跌一句话、账目快扫），<span class="bad">别数据腔</span>：不摆机制表、不露阈值速率、不写说明书。</div>
+
+<h2>验收（零漂移才算过）</h2>
+<div class="box">
+重构前五基线已实测锁定（300 局/组合，同种子）：挂机 35/35/34 · 均衡 143/155/160（P95 213/208/180）· 堆功能 95/93/115 · 不顾 35/36/35 · 先强后挂 113/114/125 秒。重构后<b>五对</b>逐项对账，<span class="bad">全零漂移</span>：
+<table style="margin-top:6px">
+<tr><th>对</th><th>策略 × 三家</th><th>对账项</th></tr>
+<tr><td>1–5</td><td>均衡 / 堆功能 / 不顾人群 / 挂机 / 先强后挂</td><td>存活中位·P95·峰值·终局份额·流向账</td></tr>
+</table>
+<ul style="margin-top:6px">
+<li>份额恒等式逐 tick 校验（总=三人群加权和，误差 0）</li>
+<li>点卡回归：真触摸漂移序列全 OPEN、不误开</li>
+<li>390 宽截图与现 live 逐帧对照（抽屉除外应无差）</li>
+<li>任一项漂移 → 停下查因，不带病部署</li>
+</ul></div>
+
+<h2>施工顺序（批准后）</h2>
+<div class="box">抽 cfg/copy（零行为变化）→ 引擎纯化去字符串 → 单时钟壳 → 渲染差分 → 页面收拢/archive → 五对模拟对账 → 预览 → 真机复判 → 才替换正式</div>
+
+<div class="foot">已执行：回合文件站上彻底删（本地隐藏备份，不进仓不归档）、根接实时、archive 只收 tribe/map/faces/style。重构代码未动，等看图批准。仓内同步删除由 Hana 做，HKG 由 Cooper 做。</div>
+</div></body></html>

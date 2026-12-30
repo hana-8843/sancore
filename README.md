@@ -8,8 +8,9 @@
 
 ## 在线试玩
 
-- 实时版 V5（份额即命）：https://sancore.154.19.43.116.nip.io/live.html
-- GitHub Pages（同为实时版 V5）：https://hana-8843.github.io/sancore/
+- 实时版 V5（份额即命）：https://sancore.154.19.43.116.nip.io/
+- 重构版预览（架构重构后，真机复判中）：https://sancore.154.19.43.116.nip.io/live.html
+- GitHub Pages：https://hana-8843.github.io/sancore/（`/live.html` 同为重构版预览）
 
 ## 玩法一瞥
 
@@ -23,11 +24,12 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| `index.html` / `live.html` + `rt-engine.js` | 实时版 V5：份额即命、围剿导演、橡皮筋赠礼（仓库根目录入口即此版） |
-| `sim-live.js` | 平衡模拟脚本（无头跑局验收数值） |
-| `tribe-full.html` | 历史版本：部落大陆全流程 |
-| `map.html` | 历史版本：地图指挥版 |
-| `faces.html` / `tribe.html` | 历史风格帧预览（摆拍演示数据） |
+| `live.html` + `cfg.js` / `engine.js` / `copy.js` / `app.js` / `render.js` | 重构版：单一数值源、纯状态机引擎、文案数据化、单时钟壳、只读差分渲染 |
+| `index.html` + `rt-engine.js` | 重构前实时版（现行根目录；复判通过后由重构版接管，旧引擎随之删除） |
+| `sim.js` | 模拟器：直读 cfg＋真引擎跑局验收（无平行实现） |
+| `arch.md` / `arch.html` | 架构重构一页结构图 |
+| `refactor-acceptance.md` / `baseline-pre-refactor.txt` | 重构验收对账表与重构前基线（五项策略零漂移） |
+| `archive/` | 历史版本留档：部落大陆版、三人物风格帧、地图指挥版、轻科技风格帧 |
 | `DEVNOTES.md` | 完整开发手记：设计、数值表与每轮模拟结果 |
 
 ## 本地运行

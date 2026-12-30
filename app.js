@@ -1,0 +1,559 @@
+// 《三核演义》app 壳 — 单一时钟 + 输入翻译 + 表现流派生.
+// 全站唯一 requestAnimationFrame 在本文件 loop(); timescale 只在一处:
+// 菜单 0.25 / 暂停 0 / 正常 1, dtGame=dtReal*timescale 固定步长喂引擎,
+// juice(表现流)吃同一 dtGame, 根治双时钟. 定时/下一帧也走同一时钟队列
+// (schedule/nextFrame), render 不自开时钟. 输入只翻译成 act(), 不改状态.
+// 共享上下文: 本文件声明状态与别名, render.js 只读差分绘制(函数调用时读取).
+'use strict';
+const E=window.SancoreEngine, CFG=window.SancoreCfg.CFG, COPY=window.SancoreCopy, UI=COPY.ui;
+const $=s=>document.querySelector(s);
+const fmt=n=>(Math.round(n*10)/10).toString();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const COL=CFG.colors, SEG_W=CFG.segW;
+const PEOPLE=COPY.people.map(p=>({...p,aff:CFG.segments.find(s=>s.id===p.id).aff}));
+const PRAISE=COPY.praise, RESCUE=COPY.rescue, HOT=COPY.hot, BANNER=COPY.banner;
+const WARN_BANNER=COPY.warnBanner, WARN_HINT=COPY.warnHint;
+const MOODS=COPY.moods, MOOD_TXT=COPY.moodTxt;
+let copyRot=0;
+const pickRot=pool=>pool[(copyRot++)%pool.length];
+let st=null,disp=null,cur=null,lastEvent=null,bannerTimer=null,paused=false,started=false;
+let apShown=null,apAnimTimers=[],pendingApPops=0;
+let flows=[],offsets={},segHist={},flowClock=0,shareGlowUntil=0,freezeFly=false,flyFrac=0.5;
+const doneSet=new Set();
+/* 单一时钟队列: schedule/nextFrame 由 loop 的 dtReal 驱动, 无 setTimeout/rAF 旁路 */
+let clockMs=0,timerSeq=0,timers=[],frameQueue=[];
+function schedule(ms,fn){const id=++timerSeq;timers.push({id,at:clockMs+ms,fn});return id;}
+function cancelSchedule(id){timers=timers.filter(t=>t.id!==id);}
+function nextFrame(fn){frameQueue.push(fn);}
+function runClock(dtReal){
+ clockMs+=dtReal*1000;
+ const due=timers.filter(t=>t.at<=clockMs);timers=timers.filter(t=>t.at>clockMs);
+ due.sort((a,b)=>a.at-b.at||a.id-b.id).forEach(t=>t.fn());
+ const q=frameQueue;frameQueue=[];q.forEach(fn=>fn());
+}
+const timescale=()=>paused?0:cur?0.25:1; /* timescale 只此一处 */
+
+function aggNorm(agg){
+ const raw={};let tot=0;
+ for(const id of[...E.FIDS,'undecided']){raw[id]=Math.max(0,id==='undecided'?agg.und:agg.sup[id]);tot+=raw[id];}
+ tot=tot||1;
+ return Object.fromEntries(Object.keys(raw).map(id=>[id,raw[id]/tot*100]));
+}
+let matrixCache={key:'',m:null};
+function crowdMatrix(agg){
+ const totals=aggNorm(agg);
+ const key=[...E.FIDS,'undecided'].map(id=>totals[id].toFixed(6)).join(',');
+ if(matrixCache.key===key)return matrixCache.m;
+ const ids=[...E.FIDS,'undecided'],m={};
+ for(const p of PEOPLE){m[p.id]={};
+   for(const id of ids)m[p.id][id]=p.aff[id]*(totals[id]+0.5);}
+ for(let it=0;it<60;it++){
+   for(const p of PEOPLE){const s=ids.reduce((a,id)=>a+m[p.id][id],0)||1;
+     for(const id of ids)m[p.id][id]*=100/s;}
+   for(const id of ids){
+     if(totals[id]<=1e-9){for(const p of PEOPLE)m[p.id][id]=0;continue;}
+     const s=PEOPLE.reduce((a,p)=>a+SEG_W[p.id]*m[p.id][id],0)||1;
+     for(const p of PEOPLE)m[p.id][id]*=totals[id]/s;}
+ }
+ matrixCache={key,m};return m;
+}
+function shares(p){
+ const base=crowdMatrix(disp)[p.id],ids=[...E.FIDS,'undecided'];
+ /* 偏移缩放保界: 整体缩放不破坏加权零和/行和零 */
+ let scale=1;
+ for(const pp of PEOPLE)for(const id of ids){
+   const b=crowdMatrix(disp)[pp.id][id],o=(offsets[pp.id]||{})[id]||0;
+   if(o>0)scale=Math.min(scale,(100-b)/o);
+   if(o<0)scale=Math.min(scale,b/-o);
+ }
+ scale=Math.max(0,Math.min(1,scale));
+ return ids.map(id=>({id,v:base[id]+scale*((offsets[p.id]||{})[id]||0)}));
+}
+function dispTotal(){return aggNorm(disp)[st.player];}
+function engineAgg(){return{sup:Object.fromEntries(E.FIDS.map(id=>[id,st.factions[id].support])),und:st.undecided};}
+function initFlows(){flows=[];segHist={};flowClock=0;shareGlowUntil=0;
+ offsets=Object.fromEntries(PEOPLE.map(p=>[p.id,Object.fromEntries([...E.FIDS,'undecided'].map(id=>[id,0]))]));}
+function queuedRemaining(){
+ const rem={und:0};for(const id of E.FIDS)rem[id]=0;
+ for(const f of flows){const left=1-f.appliedFrac;
+  for(const id of E.FIDS)rem[id]+=(f.deltas[id]||0)*left;
+  rem.und+=(f.deltas.undecided||0)*left;}
+ return rem;
+}
+/* 流量连续(Takuma: 正反馈快/负反馈稳/大事件排匀成坡不跳):
+   涨: 0.9秒ease-out爆发可见; 跌: smoothstep坡, 最大速率封顶约1.6%/秒
+   (dur=1.5|Δ|/1.6, smoothstep峰值导数1.5); 日常蚕食小流1.2秒跟随. */
+function flowTiming(dPlayer){
+ if(dPlayer>0.35)return{dur:0.9,ease:'out'};
+ if(dPlayer<-0.35)return{dur:Math.min(6.5,Math.max(1.2,1.1*Math.abs(dPlayer))),ease:'smooth'};
+ return{dur:1.2,ease:'linear'};
+}
+/* 非玩家变化(AI/事件/赠礼/漂移): 同流量规则, 近期同类合并防队列爆炸 */
+function syncTickFlow(){
+ const eng=engineAgg(),rem=queuedRemaining(),deltas={};let any=false;
+ for(const id of E.FIDS){deltas[id]=eng.sup[id]-disp.sup[id]-rem[id];if(Math.abs(deltas[id])>1e-9)any=true;}
+ deltas.undecided=eng.und-disp.und-rem.und;if(Math.abs(deltas.undecided)>1e-9)any=true;
+ if(!any)return;
+ const last=flows[flows.length-1];
+ if(last&&last.kind==='tick'&&last.elapsed<0.3&&Math.abs(deltas[st.player])<=0.35){
+   for(const k in deltas)last.deltas[k]=(last.deltas[k]||0)+deltas[k]/(1-last.appliedFrac||1);
+ }else flows.push({kind:'tick',deltas,...flowTiming(deltas[st.player]),elapsed:0,appliedFrac:0});
+}
+/* 定向主条: 修稳/多开->用户 发版/补档/自研->极客 伪装/换协议/扩平台->机场 广告->三条通吃
+   大扫除->仓库(止漏不涨份额) 砍->饼图(份额-2) 睡->行动力 */
+function mainSegFor(act,fix){
+ if(act==='refactor')return 'warehouse';
+ if(act==='cut')return 'pie';
+ if(['sleep','rest'].includes(act))return 'ap';
+ if(act==='ads')return 'all';
+ if(UI.fixSeg[fix])return UI.fixSeg[fix];
+ if(act==='compat'||act==='platform')return 'user';
+ if(act==='selfdev')return 'geek';
+ if(act==='feature')return 'boss';
+ return 'user';
+}
+/* 玩家收益改流: 60%爆发1秒(>=70%落主条, 偏移量补足派生稀释) + 40%余流5秒派生涓流; 总量与引擎一致 */
+function queuePlayerGain(before,after,act,fix){
+ const deltas={};for(const id of E.FIDS)deltas[id]=after.sup[id]-before.sup[id];
+ deltas.undecided=after.und-before.und;
+ const dSup=deltas[st.player],main=mainSegFor(act,fix);
+ if(dSup>0.01&&!['warehouse','pie','ap'].includes(main)){
+   const burst={},trickle={};
+   for(const k in deltas){burst[k]=deltas[k]*0.6;trickle[k]=deltas[k]*0.4;}
+   /* 定向分配保恒等: 爆发总量0.6*dSup, 主人群分70%加权量/余两群各15%(广告均分),
+      人群pct增量=alloc*0.6*dSup/SEG_W; 偏移=该增量-基准增量(≈0.6*dSup),
+      加权和恒0, 另三列按总量比例摊回保行和与各列加权零和. */
+   const totals=aggNorm(before),offsetDeltas={};let burstPoints=0;
+   for(const p of PEOPLE){
+     const alloc=main==='all'?SEG_W[p.id]:(p.id===main?0.7:0.15);
+     const crowdGain=alloc*0.6*dSup/SEG_W[p.id];
+     if(p.id===main||main==='all')burstPoints=crowdGain;
+     const offP=crowdGain-0.6*dSup;
+     offsetDeltas[p.id]={[st.player]:offP};
+     const rest=100-totals[st.player]||1;
+     for(const id of[...E.FIDS,'undecided'])if(id!==st.player)
+       offsetDeltas[p.id][id]=-offP*totals[id]/rest;
+   }
+   flows.push({kind:'burst',deltas:burst,offsetDeltas,dur:0.9,ease:'out',elapsed:0,appliedFrac:0});
+   flows.push({kind:'trickle',deltas:trickle,dur:2.2,ease:'linear',elapsed:0,appliedFrac:0});
+   return{main,burstPoints};
+ }
+ if(Object.values(deltas).some(v=>Math.abs(v)>1e-9))
+   flows.push({kind:'trickle',deltas,...flowTiming(dSup),elapsed:0,appliedFrac:0});
+ return{main,burstPoints:0};
+}
+let dispBurden=null,dispFunds=null;
+function advanceFlows(dt){
+ if(dt<=0)return;flowClock+=dt;
+ /* 特殊状态同连续化: 仓库负担/资金显示限速跟随, 箱堆/钱数不跳变(AP离散是设计) */
+ if(started&&st){
+   const bT=E.burden(st,st.factions[st.player]);
+   if(dispBurden===null)dispBurden=bT;
+   dispBurden+=Math.max(-7*dt,Math.min(7*dt,bT-dispBurden));
+   const fT=st.factions[st.player].funds;
+   if(dispFunds===null)dispFunds=fT;
+   dispFunds+=Math.max(-45*dt,Math.min(45*dt,fT-dispFunds));
+ }
+ /* 定向偏移5秒衰减回基准矩阵(标量衰减保加权零和) */
+ const decay=Math.exp(-dt/5);
+ for(const seg in offsets)for(const id in offsets[seg])offsets[seg][id]*=decay;
+ for(const f of flows){
+   f.elapsed+=dt;const x=Math.min(1,f.elapsed/f.dur);
+   const frac=f.ease==='out'?1-Math.pow(1-x,2):f.ease==='smooth'?x*x*(3-2*x):x;
+   const inc=frac-f.appliedFrac;f.appliedFrac=frac;
+   if(inc!==0){
+     for(const id of E.FIDS)disp.sup[id]+=(f.deltas[id]||0)*inc;
+     disp.und+=(f.deltas.undecided||0)*inc;
+     if(f.offsetDeltas)for(const seg in f.offsetDeltas)
+       for(const id in f.offsetDeltas[seg])offsets[seg][id]+=f.offsetDeltas[seg][id]*inc;
+   }
+ }
+ flows=flows.filter(f=>f.appliedFrac<1);
+}
+/* 条活: 原地更新宽度/一位小数滚动百分比/10秒趋势/变化亮/回热微亮, 不重建DOM */
+
+function myShare(p){return shares(p).find(s=>s.id===st.player).v;}
+/* 冷脸线(隐形, 不露线不说明): 份额破线宽限/生效时脸冷最差档+黑话标签 */
+function chillOf(p){const c=st.factions[st.player].cold?.[p.id];
+ return c&&(c.phase==='grace'||c.phase==='cold')?c.phase:null;}
+function moodOf(p){if(chillOf(p))return 'angry';
+ const v=myShare(p);return v>=32?'happy':v>=18?'meh':'angry';}
+
+const win40=()=>Math.floor(st.t/20); /* 牢骚轮换20秒一窗(V5节奏) */
+function complaints(p){
+ const out=[];
+ const hot=lastEvent&&st.t-lastEvent.at<20?HOT[lastEvent.type]?.[p.id]:null;
+ if(hot)out.push({...hot,say:Array.isArray(hot.say)?hot.say[Math.floor(lastEvent.at)%hot.say.length]:hot.say,hot:true});
+ const off=(win40()*3)%p.pool.length;
+ for(let i=0;out.length<4&&i<p.pool.length;i++){
+   const raw=p.pool[(off+i)%p.pool.length];
+   const b={...raw,say:Array.isArray(raw.say)?raw.say[win40()%raw.say.length]:raw.say};
+   if(!out.some(x=>x.say===b.say||x.act===b.act))out.push(b);
+ }
+ return out;
+}
+function targets(){
+ const f=st.factions[st.player];
+ return {funds:f.funds,ap:f.ap,und:st.undecided,
+  sup:Object.fromEntries(E.FIDS.map(id=>[id,st.factions[id].support]))};
+}
+/* 气泡信号只给不满意(Takuma): 冷脸/骂骂咧咧/刚发生的事件才冒泡, 满意安静环境池退役 */
+function dissatisfied(p){
+ if(chillOf(p))return true;
+ if(lastEvent&&st.t-lastEvent.at<20&&HOT[lastEvent.type]?.[p.id])return true;
+ return moodOf(p)==='angry';
+}
+/* 饼图木板: 切片=三家+观望份额(表现流disp), 饼底红弧=死线(不露数字), 低份额缩红脉 */
+
+function warehouseSweep(){
+ const f=st.factions[st.player];
+ const beforeAgg=engineAgg(),res=E.act(st,st.player,'refactor');
+ if(!res.ok){paintWarehouse();return;}
+ queuePlayerGain(beforeAgg,engineAgg(),'refactor','');
+ disp={...targets(),sup:disp.sup,und:disp.und};
+ lastPileKey='';paintTop();renderTicker();updateBars();
+ floatNote($('#warehouse'),`📦 -${fmt(res.cleared)}`);
+}
+
+let lastDown=null;
+document.addEventListener('pointerdown',e=>{lastDown={x:e.clientX,y:e.clientY,t:Date.now()};},true);
+/* 真机点卡不弹根因(Takuma复判, 合成click证伪): 卡片只靠click, 真手指漂移>=~15px
+   浏览器就pointercancel并吞click(滚动接管判定), touchend还在但没人听.
+   修: touchend按位移<44px+时长<700ms+页面没真滚(scrollY变化<6)判tap, 直接触发目标click;
+   真滚动位移大/页面滚了不误开. 鼠标/笔走pointerup同容差. 随后原生click去重吞掉.
+   触摸期间冻结卡片动态布局(气泡显隐/脸/红包), 手指下不跳高. */
+let tapRec=null,tapSuppressUntil=0,touchActive=false;
+const TAP_SEL='.card,#warehouse,#ticker,button';
+document.addEventListener('touchstart',e=>{
+  touchActive=true;
+  const t=e.changedTouches[0];
+  const el=t.target.closest?t.target.closest(TAP_SEL):null;
+  tapRec=el?{el,x:t.clientX,y:t.clientY,t:Date.now(),sy:scrollY}:null;
+},{passive:true,capture:true});
+document.addEventListener('touchend',e=>{
+  touchActive=false;
+  if(!tapRec)return;
+  const t=e.changedTouches[0],r=tapRec;tapRec=null;
+  const dist=Math.hypot(t.clientX-r.x,t.clientY-r.y);
+  if(dist<44&&Date.now()-r.t<700&&Math.abs(scrollY-r.sy)<6
+     &&r.el.isConnected&&!r.el.disabled){
+    tapSuppressUntil=Date.now()+600;
+    r.el.click();
+  }
+},{passive:true,capture:true});
+document.addEventListener('touchcancel',()=>{touchActive=false;tapRec=null;},{passive:true,capture:true});
+document.addEventListener('pointerup',e=>{
+  if(e.pointerType==='touch')return; /* 触摸走touchend */
+  const el=e.target.closest?e.target.closest(TAP_SEL):null;
+  if(el&&lastDown&&Math.hypot(e.clientX-lastDown.x,e.clientY-lastDown.y)>=8
+     &&Math.hypot(e.clientX-lastDown.x,e.clientY-lastDown.y)<44&&el.isConnected&&!el.disabled){
+    tapSuppressUntil=Date.now()+600;el.click();
+  }
+},true);
+document.addEventListener('click',e=>{
+  if(e.detail>0&&Date.now()<tapSuppressUntil){e.stopPropagation();e.preventDefault();}
+},true);
+function downOutside(el){
+  if(!lastDown||Date.now()-lastDown.t>1000)return false;
+  const r=el.getBoundingClientRect();
+  return lastDown.x<r.left||lastDown.x>r.right||lastDown.y<r.top||lastDown.y>r.bottom;
+}
+function bindPacket(){
+ const pk=$('#packet');
+ if(pk)pk.onclick=e=>{e.stopPropagation();
+   if(e.detail>0&&downOutside(pk)){openSheet('boss');return;}
+   const amt=E.collectPacket(st);
+   if(amt){floatNote(pk,'+'+amt+' 💰');pk.remove();lastPacket=false;
+     disp={...targets(),sup:disp.sup,und:disp.und};paintTop();}};
+}
+
+function cantReason(key){
+ const f=st.factions[st.player];
+ if(st.over)return UI.cant.over;
+ if(f.out)return UI.cant.out;
+ if(st.t<f.lockUntil)return UI.cant.tea;
+ if(key==='rest')return st.t<f.sleepCdUntil?UI.cant.sleep:'';
+ if(key==='cut'&&!f.items.some(i=>i.type==='protocol'))return UI.cant.cut;
+ if(key==='refactor'&&E.rawBurden(st,f)<=0)return UI.cant.refactor;
+ const c=E.actionCost(st,f,key);
+ if(c.funds>f.funds)return UI.cant.funds;
+ if(c.ap>f.ap)return UI.cant.ap;
+ return '';
+}
+/* 按钮只标价(Takuma原执行): 只行动名+价, 效果靠反馈探索, 不写效果副文案.
+   过载翻倍价直接标在按钮上(翻倍提示扫), 极客免单划线保留, 钱/AP不够置灰. */
+function priceText(act){
+ const f=st.factions[st.player],c=E.actionCost(st,f,act);
+ if(act==='rest')return UI.noAp;
+ const parts=[];
+ if(f.freeNext&&act!=='ads'){
+   const raw={...f,freeNext:false};
+   const orig=E.actionCost(st,raw,act).ap;
+   if(orig>0)parts.push(UI.freePrice(orig));
+ }else if(c.ap>0)parts.push(`${c.ap}⚡`);
+ if(c.funds>0)parts.push(`${c.funds}💰`);
+ return parts.join(' + ')||UI.noAp;
+}
+
+function bindSheet(){
+ $('#closeBtn').onclick=closeSheet;
+ document.querySelectorAll('.bubble .fix').forEach(btn=>{
+  if(!btn.disabled)btn.onclick=()=>resolve(btn);
+ });
+}
+function openSheet(id){
+ cur=PEOPLE.find(p=>p.id===id);
+ $('#sheet').innerHTML=sheetHTML(cur);
+ $('#sheet').classList.add('on');$('#scrim').classList.add('on');
+ bindSheet();paintTop();
+ const f=$('#sheetFace');f.classList.remove('duang');void f.offsetWidth;f.classList.add('duang');
+}
+function closeSheet(){
+ $('#sheet').classList.remove('on');$('#scrim').classList.remove('on');cur=null;
+ if(started){updateCardsDynamic();paintTop();} /* 不重建三卡, 关菜单后立刻点不丢 */
+}
+$('#scrim').onclick=closeSheet;
+function resolve(btn){
+ const row=btn.parentElement,say=row.dataset.say;
+ const key=btn.dataset.act==='rest'?'sleep':btn.dataset.act;
+ const fix=btn.dataset.fix||'';
+ const sayEl=row.querySelector('.say'),sayRect=sayEl.getBoundingClientRect();
+ const apBefore=st.factions[st.player].ap;
+ const beforeAgg=engineAgg();
+ const res=E.act(st,st.player,key);
+ if(!res.ok){openSheet(cur.id);return;}
+ /* AP离散授予: 睡实际到账逐个计数连弹(间隔120ms), 不+3糊; 其余动作消费原样即时扣 */
+ apAnimTimers.forEach(cancelSchedule);apAnimTimers=[];
+ if(key==='sleep'&&(res.apGain||0)>0)apShown=apBefore;else apShown=null;
+ const gain=queuePlayerGain(beforeAgg,engineAgg(),key,fix);
+ if((res.burst||0)>0)shareGlowUntil=flowClock+1.4;
+ doneSet.add(`${win40()}:${cur.id}:${say}`);
+ const r=btn.getBoundingClientRect();
+ for(let n=0;n<6;n++){const c=document.createElement('div');c.className='coin';
+  c.textContent=key==='ads'?'💰':key==='sleep'?'💤':'⚡';
+  c.style.left=(r.left+r.width/2)+'px';c.style.top=r.top+'px';document.body.appendChild(c);
+  nextFrame(()=>{c.style.left=(60+Math.random()*140)+'px';c.style.top='8px';
+   c.style.opacity='0';c.style.transform='scale(.5) rotate(200deg)';});
+  schedule(850,()=>c.remove());}
+ const sc=$('#sheet').scrollTop;
+ $('#sheet').innerHTML=sheetHTML(cur);$('#sheet').scrollTop=sc;bindSheet();
+ const doneRow=[...document.querySelectorAll('.bubble')].find(x=>x.dataset.say===say);
+ if(doneRow)doneRow.classList.add('pop');
+ const f=$('#sheetFace');f.classList.remove('duang');void f.offsetWidth;f.classList.add('duang');
+ disp={...targets(),sup:disp.sup,und:disp.und};paintTop();renderTicker();updateBars();
+ /* 得落条: 气泡飞向主条, 撞条涨, 浮字一位小数实数 */
+ const segName=UI.segName;
+ const target=gain.main==='warehouse'?$('#warehouse')
+   :gain.main==='pie'?$('#pieWrap')
+   :gain.main==='ap'?($('#apPill')||$('#pieWrap')):$('#sheet .barWrap');
+ const floatTxt=gain.main==='warehouse'?`📦 -${fmt(res.cleared||0)}`
+   :gain.main==='pie'?UI.floatCut
+   :gain.main==='ap'?UI.floatSleep
+   :gain.main==='all'?UI.floatAll(gain.burstPoints.toFixed(1))
+   :(gain.main===cur.id?'':segName[gain.main]+' ')+`+${gain.burstPoints.toFixed(1)}%`;
+ flyToBar(say,sayRect,target,floatTxt);
+ if(key==='sleep'&&(res.apGain||0)>0){
+   for(let i=1;i<=res.apGain;i++){
+     apAnimTimers.push(schedule(i*120,()=>{
+       apShown=apBefore+i;paintTop();popAp();
+       if(i===res.apGain)apShown=null; /* 弹完与引擎整数同步 */
+     }));
+   }
+ }
+}
+
+$('#ticker').onclick=openDrawer;
+
+function handleEvents(evs){
+ for(const ev of evs){
+  if(ev.kind==='ap'&&ev.fid===st.player)pendingApPops++; /* 计时落点+1, paint后弹 */
+  if(ev.kind==='warn'){document.body.classList.add('warnSky');
+    const el=$('#banner');el.innerHTML=`${pickRot(WARN_BANNER)}<small>${UI.warnSmall}</small>`;
+    el.classList.add('on');}
+  if(ev.kind==='event'){document.body.classList.remove('warnSky');
+    lastEvent={type:ev.type,at:st.t};showBanner(ev.type);}
+  if(ev.kind==='ai'&&['selfdev','feature'].includes(ev.act))
+    popBubble('aiBubble',pickRot(UI.aiUpdate(CFG.factions[ev.fid].name)));
+  if(ev.kind==='gift'&&ev.fid===st.player){
+    const pool=ev.rescue?RESCUE[ev.seg]:PRAISE[ev.seg];
+    const line=pool[Math.floor(Math.random()*pool.length)];
+    popBubble('praise',UI.giftBubble(ev.rescue,line,fmt(ev.shareGain||1.7)),ev.seg);
+    shareGlowUntil=flowClock+1.4;
+    const face=$('#face-'+ev.seg);
+    if(face){face.classList.remove('duang');void face.offsetWidth;face.classList.add('duang');}
+  }
+  if(ev.kind==='out'&&ev.fid!==st.player)
+    popBubble('aiBubble',pickRot(UI.aiOut(CFG.factions[ev.fid].name)));
+  if(ev.kind==='chill'&&ev.fid===st.player){
+    if(ev.phase==='grace')popBubble('chillBubble',pickRot(UI.chillGrace),ev.seg);
+    if(ev.phase==='escape')popBubble('praise',pickRot(UI.chillEscape),ev.seg);
+  }
+ }
+}
+
+/* 单一时钟 loop: 唯一 rAF; dtGame 喂引擎固定步长 + juice 同帧时间 */
+let lastReal=performance.now(),acc=0;
+function loop(now){
+ requestAnimationFrame(loop);
+ const dtReal=Math.min(0.5,(now-lastReal)/1000);lastReal=now;
+ runClock(dtReal);
+ if(!started||!st||st.over)return;
+ const dtGame=dtReal*timescale();
+ if(dtGame<=0)return;
+ acc+=dtGame;
+ let stepped=false;
+ while(acc>=CFG.tick){acc-=CFG.tick;handleEvents(E.step(st,CFG.tick));stepped=true;
+   if(st.over)break;}
+ if(stepped){
+   syncTickFlow();
+   disp={...targets(),sup:disp.sup,und:disp.und};paintTop();renderTicker();
+   while(pendingApPops>0){pendingApPops--;popAp();}
+   if(st.over)showResult();
+ }
+ updateApFilament();
+ advanceFlows(dtGame);
+ if(!cur)updateCardsDynamic();else{updateBars();paintPie();paintWarehouse();}
+}
+requestAnimationFrame(loop);
+window.__sancore={get st(){return st},get disp(){return disp},shares,myShare,dispTotal,aggNorm,PEOPLE,SEG_W,timescale,schedule};
+$('#pauseBtn').onclick=()=>{
+ paused=!paused;
+ $('#pauseBtn').textContent=paused?UI.resume:UI.pause;
+ paintTop();
+};
+function start(pid,seed){
+ st=E.newGame(pid,seed||Date.now()%100000000);
+ initFlows();disp=targets();lastEvent=null;doneSet.clear();paused=false;started=true;
+ apShown=null;pendingApPops=0;apAnimTimers.forEach(cancelSchedule);apAnimTimers=[];lastPileKey='';
+ dispBurden=null;dispFunds=null;matrixCache={key:'',m:null};
+ document.body.classList.remove('pickMode','warnSky');
+ $('#pick').innerHTML='';$('#result').classList.remove('on');
+ $('#pauseBtn').textContent=UI.pause;
+ closeSheet();paintTop();renderCards();renderTicker();
+}
+initShell();
+renderPick();
+
+/* demo stages: ?stage=pick|home|quiet|unhappy|pie|warehouse|waregif|warn|gift|praise|result|ap|apgif */
+const stage=new URLSearchParams(location.search).get('stage');
+if(stage==='pick'){renderPick();}
+else if(stage){
+ start('rprx',20261230);
+ for(let i=0;i<40;i++)E.step(st,0.25); // 10s in (V5挂机30秒死, 摆拍不能久跑)
+ disp=targets();
+ if(stage==='warn'){st.warn={until:st.t+5,immune:{}};
+   document.body.classList.add('warnSky');
+   const el=$('#banner');el.innerHTML=`${pickRot(WARN_BANNER)}<small>${UI.warnSmall}</small>`;
+   el.classList.add('on');paused=true;}
+ if(stage==='gift'){st.factions.rprx.packet={amt:32,until:st.t+10};}
+ if(stage==='rescue'){st.factions.rprx.support=11;st.undecided=39;
+   disp=targets();paintTop();renderCards();
+   popBubble('praise',UI.stageRescue,'boss',true);paused=true;}
+ if(stage==='praise'){renderCards();popBubble('praise',UI.stagePraise,'user',true);paused=true;}
+ if(stage==='chill'){ /* 冷脸帧: 用户份额滑破线, 宽限过后生效, 脸冷+饼闪+黑话 */
+   st.factions.rprx.support=16;st.undecided=34;
+   for(let i=0;i<20;i++)E.step(st,0.25);
+   disp=targets();paintTop();renderCards();
+   popBubble('chillBubble',UI.stageChill,'user',true);paused=true;}
+ /* V5四帧: quiet安静/unhappy不满意冒泡/pie饼红低份额/warehouse仓库箱堆(+waregif逐帧扫) */
+ if(stage==='quiet'){st.factions.rprx.support=42;st.factions.cat.support=26;
+   st.factions.kt.support=20;st.undecided=12;st.factions.rprx.peak=42;
+   disp=targets();paintTop();renderCards();paused=true;}
+ if(stage==='unhappy'){st.factions.rprx.support=18;st.factions.cat.support=34;
+   st.factions.kt.support=34;st.undecided=14;
+   disp=targets();paintTop();renderCards();paused=true;}
+ if(stage==='pie'){st.factions.rprx.support=8.5;st.factions.cat.support=42;
+   st.factions.kt.support=43;st.undecided=6.5;st.factions.rprx.peak=41;
+   disp=targets();paintTop();renderCards();paused=true;}
+ if(stage==='warehouse'||stage==='waregif'){
+   const fr=stage==='warehouse'?0:Math.min(3,Math.max(0,parseInt(new URLSearchParams(location.search).get('f')||'0')));
+   const f=st.factions.rprx;f.burdenAdj+=[34,26,18,10][fr];f.ap=10-fr*2;
+   lastPileKey='';disp=targets();paintTop();renderCards();
+   if(fr>0)floatNote($('#warehouse'),'📦 -8');
+   paused=true;}
+ if(stage==='alert'){ /* 警报帧: 冷脸卡+木板红抖+仓库红档 */
+   st.factions.rprx.support=11;st.factions.cat.support=44;st.factions.kt.support=38;st.undecided=7;
+   st.factions.rprx.burdenAdj+=22;
+   for(const seg of['user','geek','boss'])st.factions.rprx.cold[seg].phase='grace';
+   st.warn={until:st.t+5,immune:{}};
+   document.body.classList.add('warnSky');
+   const el=$('#banner');el.innerHTML=`${pickRot(WARN_BANNER)}<small>${UI.warnSmall}</small>`;
+   el.classList.add('on');
+   disp=targets();dispBurden=null;advanceFlows(0.016);
+   paintTop();renderCards();paused=true;}
+ if(stage==='menu'){openSheet('user');paused=true;}
+ if(stage==='drawer'){disp=targets();paintTop();renderCards();openDrawer();paused=true;}
+ if(stage==='swept'){ /* 扫空帧: 负担清零, 大扫除按钮灰「没啥可扫」 */
+   const f=st.factions.rprx;f.burdenAdj-=E.rawBurden(st,f);f.ap=10;
+   openSheet('geek');paused=true;}
+ if(stage==='labels1'||stage==='labels2'){ /* 名字百分比两行定高: 窄(个位)/宽(两位数)零跳对照 */
+   if(stage==='labels1'){st.factions.rprx.support=9;st.factions.cat.support=30;
+     st.factions.kt.support=45;st.undecided=16;}
+   else{st.factions.rprx.support=39;st.factions.cat.support=30;
+     st.factions.kt.support=20;st.undecided=11;}
+   st.factions.rprx.peak=39;disp=targets();paintTop();renderCards();paused=true;}
+ if(stage==='result'){st.t=187;st.factions.rprx.support=4.5;st.factions.cat.support=47;
+   st.factions.kt.support=42;st.undecided=6.5;st.factions.rprx.peak=41;
+   st.flow.rprx={out:120,toRivals:105,toUndecided:15,lateOut:70,lateToRivals:63,byRival:{cat:62,kt:43}};
+   disp=targets();paintTop();renderCards();showResult();paused=true;}
+ paintTop();renderCards();renderTicker();
+ if(stage==='home')paused=true;
+ /* AP离散帧: ap=细丝将满+落点⚡️+1; apgif&f=0..4 睡三连弹逐帧(7→8→9→10满) */
+ if(stage==='ap'||stage==='apgif'){
+   const f=st.factions.rprx;
+   const fr=stage==='ap'?3:Math.min(4,Math.max(0,parseInt(new URLSearchParams(location.search).get('f')||'0')));
+   const frames=[{ap:7,prog:.35,pop:false},{ap:8,prog:.35,pop:true},
+                 {ap:9,prog:.35,pop:true},{ap:10,prog:.35,pop:true},{ap:10,prog:.35,pop:false}];
+   const fr2=stage==='ap'?{ap:7,prog:.86,pop:true}:frames[fr];
+   f.ap=fr2.ap;f.apProg=fr2.prog;apShown=null;pendingApPops=0;
+   disp=targets();paintTop();renderCards();renderTicker();
+   if(fr2.pop)popAp(true);
+   paused=true;
+ }
+ /* 反馈感四帧: burst爆发/trickle余流/bubble气泡飞条/trend趋势/gif逐帧 */
+ if(['burst','trickle','bubble','trend','gif'].includes(stage)){
+   initFlows();disp=targets();
+   const stageFloat=(target,txt)=>{const r=target.getBoundingClientRect();
+     const ft=document.createElement('div');ft.className='floatTxt';ft.textContent=txt;
+     ft.style.color='#2f9e44';ft.style.left=(r.left+r.width*0.3)+'px';ft.style.top=(r.top-24)+'px';
+     document.body.appendChild(ft);};
+   const seedTrend=(seg,delta)=>{const p=PEOPLE.find(x=>x.id===seg),mine=myShare(p);
+     segHist[seg]=[{t:flowClock-10,v:mine-delta},{t:flowClock,v:mine}];};
+   const stageGain=(act,fix,advance)=>{st.factions.rprx.ap=10;st.factions.rprx.funds=200;
+     const b=engineAgg();E.act(st,'rprx',act);
+     const g=queuePlayerGain(b,engineAgg(),act,fix);
+     shareGlowUntil=flowClock+advance+1.4;advanceFlows(advance);
+     disp={...targets(),sup:disp.sup,und:disp.und};
+     paintTop();renderCards();updateBars();return g;};
+   if(stage==='burst'){
+     const g=stageGain('compat',PEOPLE[0].pool[0].fix,0.55);
+     seedTrend('user',2.0);seedTrend('geek',0.4);seedTrend('boss',0.3);updateBars();
+     stageFloat(document.querySelector('.barWrap[data-seg="user"]'),'+'+g.burstPoints.toFixed(1)+'%');
+     paused=true;
+   }
+   if(stage==='trickle'){
+     stageGain('compat',PEOPLE[0].pool[0].fix,3.2);
+     seedTrend('user',2.6);seedTrend('geek',0.6);seedTrend('boss',0.5);updateBars();
+     stageFloat(document.querySelector('.barWrap[data-seg="user"]'),UI.stageTrickle);
+     paused=true;
+   }
+   if(stage==='trend'){
+     stageGain('ads',PEOPLE[0].pool.find(b=>b.act==='ads').fix,0.8);
+     seedTrend('user',1.8);seedTrend('geek',-1.2);seedTrend('boss',0.9);updateBars();
+     paused=true;
+   }
+   if(stage==='bubble'||stage==='gif'){
+     st.factions.rprx.ap=10;st.factions.rprx.funds=200;
+     openSheet('user');freezeFly=true;
+     $('#sheet').style.transition='none';void $('#sheet').offsetWidth; /* 摆拍先让菜单落定, 气泡坐标才实 */
+     const f=stage==='gif'?Math.max(0,parseInt(new URLSearchParams(location.search).get('f')||'2')):2;
+     flyFrac=Math.min(1,f/3);
+     const btn=document.querySelector('.bubble .fix:not(:disabled)');
+     if(btn)resolve(btn);
+     advanceFlows(stage==='gif'?f*0.18:0.3);updateBars();
+     if(stage==='gif'&&f>=3){const w=$('#sheet .barWrap');if(w)stageFloat(w,'+2.1%');}
+     paused=true;
+   }
+ }
+}
