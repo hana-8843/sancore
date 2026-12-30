@@ -304,20 +304,30 @@ function updateCardsDynamic(){
 
 function bubbleHTML(p,b){
  const done=doneSet.has(`${win40()}:${p.id}:${b.say}`);
- const why=done?'':cantReason(b.act);
+ let why='',price='';
+ try{why=done?'':cantReason(b.act);}catch(err){diagLog('SHEET-partERR','cant '+b.act+' '+(err&&err.message||err));}
+ try{price=done?'':priceText(b.act);}catch(err){diagLog('SHEET-partERR','price '+b.act+' '+(err&&err.message||err));}
  return `<div class="bubble ${b.hot?'hot':''} ${done?'done':''}" data-say="${esc(b.say)}">
   <div class="say">${b.hot?`<span class="hotTag">${UI.hotTag}</span>`:''}“${done?UI.doneSay:esc(b.say)}”</div>
   <button class="fix" data-act="${b.act}" data-fix="${esc(b.fix)}" ${done||why?'disabled':''}>
-   ${done?UI.doneBtn:esc(b.fix)}<small>${done?'':priceText(b.act)}</small></button></div>`;
+   ${done?UI.doneBtn:esc(b.fix)}<small>${price}</small></button></div>`;
 }
+/* 分段降级: 任一段/任一气泡抛错只丢那段, 整窗不空(Takuma空窗教训) */
 function sheetHTML(p){
- const mood=moodOf(p);
- return `<div class="head"><div class="face" id="sheetFace">${faceSVG(p,mood)}</div>
+ const part=(name,fn,fb)=>{try{return fn();}
+   catch(err){diagLog('SHEET-partERR',name+' '+(err&&err.message||err));return fb;}};
+ const mood=part('mood',()=>moodOf(p),'meh');
+ const bubbles=part('complaints',()=>complaints(p).map(b=>
+   part('bubble:'+b.act,()=>bubbleHTML(p,b),
+     `<div class="bubble" data-say="${esc(b.say)}"><div class="say">“${esc(b.say)}”</div>`
+     +`<button class="fix" data-act="${b.act}" data-fix="${esc(b.fix)}">${esc(b.fix)}</button></div>`)).join(''),
+   '');
+ return `<div class="head"><div class="face" id="sheetFace">${part('face',()=>faceSVG(p,mood),'')}</div>
    <div class="headTxt"><h2>${UI.sheetTitle(p.name)}</h2><div class="sub">${UI.sheetSub}</div>
-   ${moodTagHTML(p,mood)}</div>
+   ${part('moodTag',()=>moodTagHTML(p,mood),'')}</div>
    <button id="closeBtn">✕</button></div>
-  <div id="sheetBar">${barHTML(p)}</div>
-  <div class="bubbles">${complaints(p).map(b=>bubbleHTML(p,b)).join('')}</div>`;
+  <div id="sheetBar">${part('bar',()=>barHTML(p),'')}</div>
+  <div class="bubbles">${bubbles}</div>`;
 }
 
 function flyToBar(text,fromRect,target,floatTxt){

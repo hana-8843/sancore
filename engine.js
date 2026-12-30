@@ -226,7 +226,8 @@ function sweepCost(st,f){
   return Math.min(20, Math.ceil(1 + b*b/180));
 }
 function actionCost(st,f,key){
-  if (key==='sleep') return { ap:0, funds:0 };
+  if (key==='sleep' || key==='rest') return { ap:0, funds:0 }; /* rest=投诉层睡好觉别名 */
+  if (!CFG.actions[key]) return { ap:1e9, funds:0 }; /* 未知键不可行动, 不抛错炸 UI */
   const m = CFG.factions[f.id].mods; let ap = CFG.actions[key].ap;
   if (key==='selfdev') ap += m.selfdevAp||0;
   if (key==='compat') ap += m.compatAp||0;

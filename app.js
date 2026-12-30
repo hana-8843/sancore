@@ -223,8 +223,10 @@ function warehouseSweep(){
    [看已缓冲]直接显已记录的, 坏卡不用复现. 面板[复制]一键拷全缓冲文本发回,
    免截图截断(失败卡段曾被滚出100环). 字段: M=当前菜单人群(-=没开)
    S=sheet/scrim的on/off(抽屉开着也是off, 正常) top=sheet顶/屏高(≈屏高=屏外).
-   拿到失败卡段前不修点卡逻辑. 定案后整段删除. */
-const DIAG_BUILD='diag-20261230-1952';
+   二图已定性断在状态→可见, 可见性修复已落地(见sheet-visible-evidence.md);
+   诊断暂留等Takuma真机验, 若仍不弹OPEN-ERR/JSERR/HEAL行抓确切抛错点.
+   真机过后整段删除. */
+const DIAG_BUILD='diag-20261230-1959';
 const DIAG_MAX=200;
 let diagSeq=0;const diagT0=performance.now();let diagLines=[];
 let diagArmed=false,diagShown=false,diagFrozen=false,diagCount=null,diagArmPending=false;
@@ -417,8 +419,8 @@ function cantReason(key){
 /* 按钮只标价(Takuma原执行): 只行动名+价, 效果靠反馈探索, 不写效果副文案.
    过载翻倍价直接标在按钮上(翻倍提示扫), 极客免单划线保留, 钱/AP不够置灰. */
 function priceText(act){
+ if(act==='rest'||act==='sleep')return UI.noAp; /* 先判睡: CFG.actions 无 rest 键, 先算价必抛(Takuma 1:02 空窗根因) */
  const f=st.factions[st.player],c=E.actionCost(st,f,act);
- if(act==='rest')return UI.noAp;
  const parts=[];
  if(f.freeNext&&act!=='ads'){
    const raw={...f,freeNext:false};
@@ -430,23 +432,40 @@ function priceText(act){
 }
 
 function bindSheet(){
- $('#closeBtn').onclick=closeSheet;
+ const cb=$('#closeBtn');if(cb)cb.onclick=closeSheet;
+ const rb=$('#sheetRetry');if(rb)rb.onclick=()=>{if(cur)openSheet(cur.id);};
  document.querySelectorAll('.bubble .fix').forEach(btn=>{
   if(!btn.disabled)btn.onclick=()=>resolve(btn);
  });
+}
+/* 降级兜底不空: 整窗构造抛错时用投诉池直出带按钮内容+重试, 不只剩标题 */
+function degradedSheetHTML(p){
+ const rows=(p.pool||[]).slice(0,4).map(raw=>{
+  const say=Array.isArray(raw.say)?raw.say[0]:raw.say;
+  let price='';try{price=priceText(raw.act);}catch(err){/* 降级里价可缺 */}
+  return `<div class="bubble" data-say="${esc(say)}"><div class="say">“${esc(say)}”</div>`
+   +`<button class="fix" data-act="${raw.act}" data-fix="${esc(raw.fix)}">${esc(raw.fix)}<small>${price}</small></button></div>`;}).join('');
+ return `<div class="head"><div class="headTxt"><h2>${UI.sheetTitle(p.name)}</h2>`
+  +`<div class="sub">${UI.sheetSub}</div></div>`
+  +`<button id="sheetRetry">重试</button><button id="closeBtn">✕</button></div>`
+  +`<div class="bubbles">${rows}</div>`;
+}
+function fillSheet(p){
+ try{$('#sheet').innerHTML=sheetHTML(p);}
+ catch(err){diagLog('OPEN-ERR',p.id+' '+(err&&err.message||err));
+  try{$('#sheet').innerHTML=degradedSheetHTML(p);}
+  catch(err2){diagLog('OPEN-fillERR',p.id+' '+(err2&&err2.message||err2));
+   $('#sheet').innerHTML=`<div class="head"><div class="headTxt"><h2>${esc(p.name)}</h2></div>`
+    +`<button id="sheetRetry">重试</button><button id="closeBtn">✕</button></div>`;}}
 }
 function openSheet(id){
  diagLog('OPEN-call',id+' curBefore:'+(cur?cur.id:'-'));
  cur=PEOPLE.find(p=>p.id===id);
  /* 可见性不押在内容构建上(Takuma二图: M翻了S恒off top屏外, 输入/逻辑对断在可见):
-    先把sheet/scrim置on再填内容; 构建抛错也保持可见+兜底内容+日志记错, 不再静默不弹. */
- let html;
- try{html=sheetHTML(cur);}
- catch(err){diagLog('OPEN-ERR',id+' '+(err&&err.message||err));
-   html=`<div class="head"><div class="headTxt"><h2>${esc(cur.name)}</h2></div>`
-     +`<button id="closeBtn">✕</button></div>`;}
+    先把sheet/scrim置on再构造/填内容; 构造或填充抛错也保持可见+兜底+日志记错,
+    不再静默不弹. 证据与修前/修后回归见sheet-visible-evidence.md. */
  $('#sheet').classList.add('on');$('#scrim').classList.add('on');
- $('#sheet').innerHTML=html;
+ fillSheet(cur);
  try{bindSheet();paintTop();}catch(err){diagLog('OPEN-bindERR',id+' '+(err&&err.message||err));}
  const f=$('#sheetFace');
  if(f){f.classList.remove('duang');void f.offsetWidth;f.classList.add('duang');}
@@ -493,7 +512,7 @@ function resolve(btn){
    c.style.opacity='0';c.style.transform='scale(.5) rotate(200deg)';});
   schedule(850,()=>c.remove());}
  const sc=$('#sheet').scrollTop;
- $('#sheet').innerHTML=sheetHTML(cur);$('#sheet').scrollTop=sc;bindSheet();
+ fillSheet(cur);$('#sheet').scrollTop=sc;bindSheet();
  const doneRow=[...document.querySelectorAll('.bubble')].find(x=>x.dataset.say===say);
  if(doneRow)doneRow.classList.add('pop');
  const f=$('#sheetFace');f.classList.remove('duang');void f.offsetWidth;f.classList.add('duang');

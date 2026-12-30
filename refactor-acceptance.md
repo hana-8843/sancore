@@ -18,5 +18,10 @@
 
 预览 https://sancore.154.19.43.116.nip.io/live.html（390 截图 76-81）；
 Takuma 复判重构没问题，2026-12-30 正式根已替换（index=live，rt-engine/sim-live 已删）。
-注：真机点卡仍不弹（按压动画播、pointer 收到，坏在开窗前），合成回归不作数；
-当前根带临时可见诊断日志 diag-20261230-1918，Takuma 点卡截图一张定根因，定案前不盲修。
+注：真机点卡不弹已由 Takuma 二图定性断在状态→可见（M 翻、S 恒 off、top 屏外，
+同势关/漂移吞 click 双排除）；确切抛错点已复现定案为含 rest（睡好觉）
+投诉窗口 priceText 先算价必抛 actionCost 'ap'。修复（rest 别名、先 on、
+分段降级、兜底不空带重试、对账自愈）已落地 diag-20261230-1959，
+修前顺序模拟 FAIL（S off/off top846）与修后注入回归数字见
+sheet-visible-evidence.md。合成回归不作真机结论，等 Takuma 刷新验；
+诊断暂留（默认隐藏、环 200、复制全缓冲），真机过后删。

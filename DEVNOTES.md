@@ -3,7 +3,7 @@
 > 现状（2026-12-30 晚）：实时版已接根 https://sancore.154.19.43.116.nip.io/ ，
 > 重构五模块 cfg/copy/engine/app/render，index=live 单壳，rt-engine/sim-live 与回合版已删，
 > archive/ 只 tribe/tribe-full/map/faces/style。五对基线零漂移见 refactor-acceptance.md。
-> 真机点卡不弹取证中：根带临时诊断日志（diag-20261230-1923）：默认隐藏不挡屏，内存环常驻最近100条只存不显；抽屉顶小按钮[武装诊断]/[看已缓冲]避卡，武装后点坏卡带倒计时开日志冻结截图，已缓冲不用复现。定案后删，日志前不修点卡逻辑。
+> 真机点卡不弹已定性（Takuma 二图）：输入/OPEN 逻辑对（dist0 pass、M 翻、兼容 click 无 close），断在状态→可见（S 恒 off、top 屏外）；确切抛错点已复现定案：含「睡好觉」(act:'rest') 投诉窗口 priceText 先算价后判 rest，CFG.actions 无 rest 键必抛 actionCost reading 'ap'，故窗开空底。修复已落地（diag-20261230-1959）：priceText 先判 rest、engine 认 rest 别名、openSheet 先置 on 再构造/填充、sheetHTML 分段降级、整窗兜底不空带按钮+重试、loop 对账自愈（HEAL），error 进诊断环；诊断暂留（默认隐藏、环 200、复制全缓冲）等 Takuma 真机验，过后整段删。证据与修前 FAIL/修后可见回归数字见 sheet-visible-evidence.md。
 > 以下为开发记录（DEVNOTES 性质），历史版本描述不代表现状。
 
 网页数值模拟：选 RPRX（Xray）/ 猫は世界（sing-box）/ KT（mihomo）之一，
