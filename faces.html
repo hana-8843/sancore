@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>三核演义 · 大家都在骂什么</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#fff;touch-action:manipulation;
+ background:linear-gradient(#ffe3a3 0,#ffc98a 30%,#f7a56b 62%,#7fae5a 62.2%,#5d8f43 100%);min-height:100dvh;overflow-x:hidden}
+#bg{position:fixed;left:0;right:0;bottom:0;height:38dvh;z-index:0;opacity:.5;pointer-events:none}
+#bg svg{width:100%;height:100%;display:block}
+#top{position:sticky;top:0;z-index:30;background:linear-gradient(#5b3a22,#4a2e1a);border-bottom:3px solid #2c1a0e;
+ padding:7px 10px;box-shadow:0 4px 14px rgba(0,0,0,.4);display:flex;align-items:center;gap:6px}
+#top b{font-size:15px;letter-spacing:1px;white-space:nowrap}
+.pill{background:#fff3d6;color:#4a2e1a;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:800;white-space:nowrap}
+.pill.roll{animation:pillpop .45s cubic-bezier(.2,2.2,.4,1)}
+@keyframes pillpop{40%{transform:scale(1.22) rotate(-2deg)}}
+#warBtn{white-space:nowrap;margin-left:auto;background:#ffd75e;border:0;border-radius:9px;padding:6px 12px;font-weight:900;font-size:13px;cursor:pointer;color:#4a2e1a}
+main{position:relative;z-index:1;padding:10px 12px calc(84px + env(safe-area-inset-bottom,0px))}
+#hint{text-align:center;font-size:16.5px;font-weight:900;color:#5b2d12;text-shadow:0 1px 0 #ffe9c4;margin:2px 0 10px}
+.card{background:rgba(255,248,232,.96);color:#3a2410;border:3px solid #5b3a22;border-radius:20px;padding:9px 12px 10px;
+ margin-bottom:11px;box-shadow:0 8px 20px rgba(90,45,10,.35);cursor:pointer;position:relative}
+.card:active{transform:scale(.985)}
+.bar{display:flex;height:19px;border-radius:999px;overflow:hidden;border:2px solid #5b3a22;background:#999}
+.bar i{display:flex;align-items:center;justify-content:center;height:100%;font-style:normal;font-size:10.5px;font-weight:900;
+ color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.45);white-space:nowrap;overflow:hidden;transition:width .9s cubic-bezier(.2,.9,.3,1)}
+.bar .r{background:#e5484d}.bar .o{background:#f08c1e}.bar .g{background:#2f9e44}.bar .x{background:#9a958c}
+.barLab{display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:#7a5a34;margin:2px 2px 4px}
+.barLab .me{color:#c22e33}
+.row{display:flex;gap:10px;align-items:center}
+.face{flex:0 0 128px;width:128px;height:128px}
+.face svg{width:100%;height:100%;display:block;overflow:visible}
+.face.duang svg{animation:duang .55s cubic-bezier(.2,2.4,.4,1)}
+@keyframes duang{30%{transform:scale(1.14,.82) rotate(-2deg)}55%{transform:scale(.9,1.12) rotate(2deg)}75%{transform:scale(1.05,.96)}}
+.info{flex:1;min-width:0}
+.info h2{margin:0;font-size:21px;line-height:1.15}
+.info .who{font-size:12px;font-weight:800;color:#8a6a42;margin:1px 0 6px}
+.teaser{position:relative;background:#fff;border:2.5px solid #3a2410;border-radius:14px;padding:7px 10px;
+ font-size:15px;font-weight:800;line-height:1.3}
+.teaser:before{content:"";position:absolute;left:-11px;top:16px;border:6px solid transparent;border-right:8px solid #3a2410}
+.teaser:after{content:"";position:absolute;left:-6px;top:17.5px;border:4.5px solid transparent;border-right:6px solid #fff}
+.moodTag{display:inline-block;margin-top:7px;font-size:11.5px;font-weight:900;border-radius:999px;padding:2px 9px;color:#fff}
+.m-angry{background:#e5484d}.m-meh{background:#f08c1e}.m-happy{background:#2f9e44}
+.go{position:absolute;right:12px;top:44px;font-size:20px;font-weight:900;color:#b98d55}
+#bottom{position:fixed;left:0;right:0;bottom:0;z-index:35;display:flex;gap:8px;align-items:flex-end;
+ padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));pointer-events:none}
+#ticker{pointer-events:auto;flex:1;min-width:0;background:rgba(44,26,14,.9);border:2px solid #ffd75e;border-radius:12px;
+ padding:9px 11px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ticker b{color:#ffd75e}
+#endBtn{pointer-events:auto;background:linear-gradient(#e5484d,#c22e33);color:#fff;border:3px solid #5b1a1a;border-radius:16px;
+ padding:13px 18px;font-size:16.5px;font-weight:900;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.45);white-space:nowrap}
+/* event banner */
+#banner{position:fixed;left:10px;right:10px;top:56px;z-index:45;background:linear-gradient(#e5484d,#b91f27);color:#fff;
+ border:3px solid #5b1a1a;border-radius:16px;padding:10px 14px;font-weight:900;font-size:16px;text-align:center;
+ box-shadow:0 10px 26px rgba(0,0,0,.5);transform:translateY(-220%);visibility:hidden;transition:transform .45s cubic-bezier(.2,1.6,.4,1),visibility 0s .45s}
+#banner.on{transform:none;visibility:visible;transition:transform .45s cubic-bezier(.2,1.6,.4,1)}
+#banner small{display:block;font-size:12.5px;font-weight:700;opacity:.92;margin-top:2px}
+/* secondary menu sheet */
+#scrim{position:fixed;inset:0;background:rgba(40,20,5,.55);z-index:48;opacity:0;pointer-events:none;transition:opacity .3s}
+#scrim.on{opacity:1;pointer-events:auto}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff8e8;color:#3a2410;border-top:4px solid #5b3a22;
+ border-radius:24px 24px 0 0;padding:12px 14px calc(16px + env(safe-area-inset-bottom,0px));max-height:88dvh;overflow:auto;
+ transform:translateY(105%);transition:transform .42s cubic-bezier(.2,1.25,.35,1);box-shadow:0 -12px 34px rgba(0,0,0,.5)}
+#sheet.on{transform:none}
+#sheet .head{display:flex;gap:12px;align-items:center}
+#sheet .face{flex-basis:104px;width:104px;height:104px}
+#sheet h2{margin:0;font-size:20px}
+#sheet .sub{font-size:12.5px;font-weight:800;color:#8a6a42;margin-top:2px}
+#closeBtn{margin-left:auto;align-self:flex-start;background:#eadfc6;border:2px solid #5b3a22;border-radius:999px;
+ width:34px;height:34px;font-size:16px;font-weight:900;cursor:pointer;color:#5b3a22}
+#sheet .bar{margin-top:9px}
+.bubbles{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.bubble{display:flex;gap:8px;align-items:stretch}
+.bubble .say{flex:1;position:relative;background:#fff;border:2.5px solid #3a2410;border-radius:16px;
+ padding:9px 12px;font-size:16px;font-weight:800;line-height:1.35}
+.bubble.hot .say{border-color:#c22e33;background:#fff1f1}
+.bubble .hotTag{position:absolute;top:-10px;left:10px;background:#e5484d;color:#fff;font-size:10.5px;font-weight:900;
+ border-radius:999px;padding:1px 8px;transform:rotate(-3deg)}
+.bubble .fix{flex:0 0 86px;border:3px solid #5b1a1a;border-radius:16px;background:linear-gradient(#ffb020,#f08c1e);
+ color:#fff;font-weight:900;font-size:13.5px;cursor:pointer;line-height:1.25;text-shadow:0 1px 1px rgba(0,0,0,.3);
+ box-shadow:0 4px 0 #5b1a1a}
+.bubble .fix:active{transform:translateY(3px);box-shadow:0 1px 0 #5b1a1a}
+.bubble .fix small{display:block;font-size:11px;font-weight:800}
+.bubble.done .say{background:#e9f7ec;border-color:#2f9e44;color:#1e6b2e}
+.bubble.done .fix{background:#2f9e44;border-color:#14532d;box-shadow:0 4px 0 #14532d;pointer-events:none}
+.bubble.pop{animation:bpop .55s cubic-bezier(.2,2.4,.4,1)}
+@keyframes bpop{30%{transform:scale(1.06,.9) rotate(-1.2deg)}55%{transform:scale(.96,1.07) rotate(1deg)}}
+.coin{position:fixed;z-index:60;font-size:20px;pointer-events:none;transition:all .75s cubic-bezier(.3,.7,.4,1)}
+.floatTxt{position:fixed;z-index:61;font-weight:900;font-size:19px;color:#c22e33;text-shadow:0 2px 0 #fff;
+ pointer-events:none;transition:all 1s ease-out}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(320px,86vw);z-index:55;background:#fff8e8;color:#3a2410;
+ border-left:4px solid #5b3a22;padding:16px;transform:translateX(105%);transition:transform .4s cubic-bezier(.2,1.2,.35,1);
+ box-shadow:-12px 0 34px rgba(0,0,0,.45);overflow:auto}
+#drawer.on{transform:none}
+#drawer h3{margin:4px 0 8px;font-size:17px}
+#drawer p{font-size:13.5px;line-height:1.65;font-weight:600}
+.tribeMini{font-size:34px;letter-spacing:6px;text-align:center;margin:8px 0}
+</style></head><body>
+<div id="bg"></div>
+<header id="top"><b>🏕️ 三核演义</b><span class="pill">第 3 / 12 月</span>
+<span class="pill" id="apPill">⚡ <span id="apNum">7</span></span>
+<span class="pill" id="fundPill">💰 <span id="fundNum">132</span></span>
+<button id="warBtn">🗺️ 战况</button></header>
+<div id="banner">🧱 省墙又发力了！<small>刚发生的：好多人喊翻不过去……</small></div>
+<main>
+<div id="hint">大家都在骂什么？点个人听听 👇</div>
+<div id="cards"></div>
+</main>
+<div id="bottom"><div id="ticker"><b>江湖</b> 暂时平静……才怪，上面三位已经在骂了。</div>
+<button id="endBtn">结束本月 ▶</button></div>
+<div id="scrim"></div>
+<section id="sheet"></section>
+<aside id="drawer"><h3>🗺️ 战况（部落退居幕后）</h3>
+<div class="tribeMini">🌋🏕️⛺🛖🏝️</div>
+<p>极客火山 · 手机平原 · 机场港 · 机房大陆 · 路由高原<br>
+三家部落的旗帜还在那儿插着，账本、家底、江湖快讯也都在这儿。
+但台前唱戏的，是上面那三张脸。</p>
+<p><b>你</b> RPRX 31.5% · 猫は世界 24% · KT 24% · 观望 20.5%<br>
+仓库负担 25（箱子堆得有点高）· 精力 82</p>
+<p style="color:#8a6a42">风格帧演示：数值摆拍，引擎/数值锁定未动。</p></aside>
+<script>
+const $=s=>document.querySelector(s);
+/* segment shares: presentation only. [RPRX, 猫, KT, 观望] */
+const PEOPLE=[
+ {id:'user',name:'普通用户',who:'小白 · 就想刷个视频',skin:'#ffd9b3',
+  shares:[12,22,46,20],mood:'angry',moodTxt:'😡 骂骂咧咧',
+  teaser:'一直连不上，急死了！',
+  bubbles:[
+   {say:'省墙又发力了，翻不过去！！',hot:true,fix:'上新招',cost:'5 ⚡',ap:5},
+   {say:'看个视频断流三次，气得我把路由器重启了',fix:'修一修',cost:'4 ⚡',ap:4},
+   {say:'我朋友那个就能用，凭啥我的不行？',fix:'打广告',cost:'30 💰',fund:30},
+   {say:'更新完更卡了，能不能别乱改',fix:'稳住',cost:'2 ⚡',ap:2}]},
+ {id:'geek',name:'极客',who:'绿屏大佬 · 配置文件当饭吃',skin:'#f2e3c9',
+  shares:[52,24,8,16],mood:'happy',moodTxt:'😎 还算满意',
+  teaser:'半天不更新，仓库长草了',
+  bubbles:[
+   {say:'半天不更新，仓库都长草了',fix:'发新版',cost:'6 ⚡',ap:6},
+   {say:'兼容又断了，issue 开三天没人理',fix:'去兼容',cost:'4 ⚡',ap:4},
+   {say:'这协议设计……我看不懂，但我大受震撼',fix:'写文档',cost:'2 ⚡',ap:2},
+   {say:'能不能别老改配置格式了，我脚本全崩了',fix:'稳住',cost:'2 ⚡',ap:2}]},
+ {id:'boss',name:'机场主老板',who:'金链大哥 · 节点就是命',skin:'#e8b07e',
+  shares:[20,48,14,18],mood:'meh',moodTxt:'🙄 勉强能忍',
+  teaser:'节点老被封，换 IP 换到手软',
+  bubbles:[
+   {say:'节点老被封，换 IP 换到手软',hot:true,fix:'上新招',cost:'5 ⚡',ap:5},
+   {say:'晚高峰全红，用户天天找我退款',fix:'扩容',cost:'30 💰',fund:30},
+   {say:'新协议一出，我又得全线升级，累啊',fix:'帮升级',cost:'3 ⚡',ap:3},
+   {say:'隔壁机场都上新功能了，我这儿还等着呢',fix:'上新招',cost:'5 ⚡',ap:5}]}
+];
+const NAMES=['你 RPRX','猫は世界','KT','观望'],CLS=['r','o','g','x'];
+let ap=7,funds=132,cur=null;
+
+function faceSVG(p,mood){
+ const brow=mood==='angry'?'M38 62 L62 72 M102 62 L78 72':mood==='happy'?'M38 58 Q50 52 62 58 M78 58 Q90 52 102 58':'M38 60 L62 60 M78 60 L102 60';
+ const mouth=mood==='angry'?'M52 108 Q70 94 88 108':mood==='happy'?'M50 100 Q70 122 90 100':'M54 106 L86 106';
+ const eyes=mood==='angry'
+  ?'<circle cx="50" cy="80" r="5" fill="#222"/><circle cx="90" cy="80" r="5" fill="#222"/>'
+  :mood==='happy'
+  ?'<path d="M40 82 Q50 72 60 82 M80 82 Q90 72 100 82" stroke="#222" stroke-width="5" fill="none" stroke-linecap="round"/>'
+  :'<circle cx="50" cy="80" r="6" fill="#222"/><circle cx="90" cy="80" r="6" fill="#222"/><path d="M40 72 L60 72 M80 72 L100 72" stroke="#222" stroke-width="4" stroke-linecap="round"/>';
+ const extra=mood==='angry'?'<text x="104" y="40" font-size="26">💢</text><path d="M24 66 q-6 12 0 18 q6-6 0-18" fill="#6ec6ff"/>'
+  :mood==='happy'?'<text x="102" y="38" font-size="22">✨</text><ellipse cx="36" cy="98" rx="9" ry="5" fill="#ffb3ab" opacity=".8"/><ellipse cx="104" cy="98" rx="9" ry="5" fill="#ffb3ab" opacity=".8"/>':'';
+ let top='',body='';
+ if(p.id==='user'){
+  top='<path d="M28 52 L36 22 L48 40 L58 16 L70 38 L84 18 L92 40 L104 26 L112 52 Q70 30 28 52Z" fill="#2b2b3a"/>';
+  body='<path d="M22 140 Q70 112 118 140 L118 150 L22 150Z" fill="#1f9e9a"/><rect x="96" y="96" width="30" height="50" rx="6" fill="#222" transform="rotate(10 111 121)"/><rect x="101" y="103" width="20" height="34" rx="3" fill="#bfe9ff" transform="rotate(10 111 121)"/><text x="103" y="128" font-size="17" font-weight="900" fill="#e5484d" transform="rotate(10 111 121)">✕</text>';
+ }else if(p.id==='geek'){
+  top='<path d="M26 54 Q24 14 70 14 Q116 14 114 54 L104 54 Q106 28 70 28 Q34 28 36 54Z" fill="#3a3a4a"/>'
+     +'<path d="M20 78 Q16 30 70 26 Q124 30 120 78" stroke="#222" stroke-width="9" fill="none"/>'
+     +'<rect x="12" y="70" width="20" height="34" rx="9" fill="#222"/><rect x="108" y="70" width="20" height="34" rx="9" fill="#222"/>'
+     +'<rect x="16" y="78" width="12" height="18" rx="6" fill="#39ff6a"/><rect x="112" y="78" width="12" height="18" rx="6" fill="#39ff6a"/>';
+  body='<path d="M20 140 Q70 112 120 140 L120 150 L20 150Z" fill="#2e2e3e"/><text x="46" y="142" font-size="15" font-family="monospace" fill="#39ff6a">&gt;_</text>'
+     +'<g fill="#8a7a66">'+Array.from({length:14},(_,i)=>`<circle cx="${48+(i%7)*8}" cy="${118+Math.floor(i/7)*7}" r="1.8"/>`).join('')+'</g>';
+ }else{
+  top='<path d="M28 50 Q30 12 72 12 Q112 14 112 50 Q92 30 60 34 Q38 38 28 50Z" fill="#14141c"/>'
+     +'<g transform="rotate(-7 70 26)"><rect x="30" y="16" width="34" height="17" rx="8" fill="#14141c" stroke="#ffc400" stroke-width="2.5"/><rect x="76" y="16" width="34" height="17" rx="8" fill="#14141c" stroke="#ffc400" stroke-width="2.5"/><rect x="62" y="22" width="16" height="5" fill="#ffc400"/></g>';
+  body='<path d="M18 140 Q70 110 122 140 L122 150 L18 150Z" fill="#4a2a6b"/><path d="M56 122 L70 140 L84 122 L76 118 L70 128 L64 118Z" fill="#fff"/>'
+     +'<g fill="none" stroke="#ffc400" stroke-width="10">'+[0,1,2].map(i=>`<path d="M${36+i*5} ${114+i*8} Q70 ${146+i*8} ${104-i*5} ${114+i*8}"/>`).join('')+'</g>'
+     +'<circle cx="70" cy="146" r="8" fill="#ffc400" stroke="#b8860b" stroke-width="2"/><text x="64" y="151" font-size="11" font-weight="900" fill="#7a5200">¥</text>';
+ }
+ const glasses=p.id==='geek'
+  ?'<rect x="32" y="64" width="36" height="30" rx="7" fill="rgba(20,60,30,.88)" stroke="#39ff6a" stroke-width="3.5"/>'
+   +'<rect x="72" y="64" width="36" height="30" rx="7" fill="rgba(20,60,30,.88)" stroke="#39ff6a" stroke-width="3.5"/>'
+   +'<path d="M68 76 L72 76" stroke="#39ff6a" stroke-width="4"/>'
+   +'<text x="37" y="80" font-size="11" font-family="monospace" fill="#39ff6a">&gt;_</text><text x="37" y="92" font-size="9" font-family="monospace" fill="#39ff6a">ok</text>'
+   +'<text x="77" y="80" font-size="11" font-family="monospace" fill="#39ff6a">▓▓</text><text x="77" y="92" font-size="9" font-family="monospace" fill="#39ff6a">run</text>'
+  :'';
+ const tooth=p.id==='boss'&&mood!=='angry'?'<rect x="74" y="104" width="9" height="9" fill="#ffc400" stroke="#b8860b"/>':'';
+ return `<svg viewBox="0 0 140 150">
+  <ellipse cx="70" cy="82" rx="46" ry="50" fill="${p.skin}"/>
+  <ellipse cx="24" cy="84" rx="8" ry="12" fill="${p.skin}"/><ellipse cx="116" cy="84" rx="8" ry="12" fill="${p.skin}"/>
+  ${body}${top}
+  <path d="${brow}" stroke="#222" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+  ${p.id==='geek'?'':eyes}${glasses}
+  <path d="M70 84 Q76 94 69 97" stroke="#c98a5a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path d="${mouth}" stroke="#7a3b1e" stroke-width="5.5" fill="${mood==='happy'?'#8a3b2e':'none'}" stroke-linecap="round"/>
+  ${tooth}${extra}</svg>`;
+}
+function barHTML(p){
+ return `<div class="bar">${p.shares.map((v,i)=>`<i class="${CLS[i]}" style="width:${v}%">${v>=11?v+'%':''}</i>`).join('')}</div>
+ <div class="barLab"><span class="me">🕶️ 你 ${p.shares[0]}%</span><span>🐱 猫 ${p.shares[1]}%</span><span>👑 KT ${p.shares[2]}%</span><span>观望 ${p.shares[3]}%</span></div>`;
+}
+function renderCards(){
+ $('#cards').innerHTML=PEOPLE.map(p=>`
+ <article class="card" data-id="${p.id}">${barHTML(p)}
+  <div class="row"><div class="face" id="face-${p.id}">${faceSVG(p,p.mood)}</div>
+   <div class="info"><h2>${p.name}</h2><div class="who">${p.who}</div>
+   <div class="teaser">“${p.teaser}”</div>
+   <span class="moodTag m-${p.mood}">${p.moodTxt}</span></div></div>
+  <div class="go">›</div></article>`).join('');
+ document.querySelectorAll('.card').forEach(c=>c.onclick=()=>openSheet(c.dataset.id));
+}
+function openSheet(id){
+ cur=PEOPLE.find(p=>p.id===id);
+ $('#sheet').innerHTML=`
+  <div class="head"><div class="face" id="sheetFace">${faceSVG(cur,cur.mood)}</div>
+   <div><h2>${cur.name}怎么说</h2><div class="sub">大多数人的评价 · 骂得越凶，越得听</div>
+   <span class="moodTag m-${cur.mood}">${cur.moodTxt}</span></div>
+   <button id="closeBtn">✕</button></div>
+  <div id="sheetBar">${barHTML(cur)}</div>
+  <div class="bubbles">${cur.bubbles.map((b,i)=>`
+   <div class="bubble ${b.hot?'hot':''}" data-i="${i}">
+    <div class="say">${b.hot?'<span class="hotTag">刚发生的</span>':''}“${b.say}”</div>
+    <button class="fix">${b.fix}<small>花 ${b.cost}</small></button></div>`).join('')}
+  </div>`;
+ $('#sheet').classList.add('on');$('#scrim').classList.add('on');
+ $('#closeBtn').onclick=closeSheet;
+ document.querySelectorAll('.bubble .fix').forEach(btn=>btn.onclick=()=>resolve(+btn.parentElement.dataset.i,btn));
+ const f=$('#sheetFace');f.classList.remove('duang');void f.offsetWidth;f.classList.add('duang');
+}
+function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.remove('on');renderCards();}
+$('#scrim').onclick=closeSheet;
+$('#warBtn').onclick=()=>$('#drawer').classList.toggle('on');
+
+function rollNum(el,from,to){
+ const t0=performance.now(),dur=750;
+ (function step(t){const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);
+  el.textContent=Math.round(from+(to-from)*e);if(k<1)requestAnimationFrame(step);})(t0);
+ setTimeout(()=>el.textContent=to,820);
+}
+function resolve(i,btn){
+ const b=cur.bubbles[i],row=btn.parentElement;
+ if(row.classList.contains('done'))return;
+ const r=btn.getBoundingClientRect();
+ for(let n=0;n<6;n++){const c=document.createElement('div');c.className='coin';c.textContent=b.fund?'💰':'⚡';
+  c.style.left=(r.left+r.width/2)+'px';c.style.top=r.top+'px';document.body.appendChild(c);
+  requestAnimationFrame(()=>{c.style.left=(60+Math.random()*120)+'px';c.style.top='8px';c.style.opacity='0';c.style.transform='scale(.5) rotate(200deg)';});
+  setTimeout(()=>c.remove(),850);}
+ if(b.ap){rollNum($('#apNum'),ap,ap-b.ap);ap-=b.ap;$('#apPill').classList.remove('roll');void $('#apPill').offsetWidth;$('#apPill').classList.add('roll');}
+ if(b.fund){rollNum($('#fundNum'),funds,funds-b.fund);funds-=b.fund;$('#fundPill').classList.remove('roll');void $('#fundPill').offsetWidth;$('#fundPill').classList.add('roll');}
+ row.classList.add('done','pop');
+ row.querySelector('.say').innerHTML='“好点了好点了，先这样吧。”';
+ btn.innerHTML='✓ 搞定';
+ /* support shifts: grey -> you, bar stretches, face mood steps up */
+ const gain=Math.min(3,cur.shares[3]);cur.shares[0]+=gain;cur.shares[3]-=gain;
+ $('#sheetBar').innerHTML=barHTML(cur);
+ const order=['angry','meh','happy'],tags=['😡 骂骂咧咧','🙄 勉强能忍','😎 还算满意'];
+ const ni=Math.min(2,order.indexOf(cur.mood)+1);cur.mood=order[ni];cur.moodTxt=tags[ni];
+ const f=$('#sheetFace');f.innerHTML=faceSVG(cur,cur.mood);
+ f.classList.remove('duang');void f.offsetWidth;f.classList.add('duang');
+ const tag=$('#sheet .moodTag');tag.className='moodTag m-'+cur.mood;tag.textContent=cur.moodTxt;
+ const ft=document.createElement('div');ft.className='floatTxt';ft.textContent='🕶️ 你 +'+gain+'%';
+ ft.style.left=(r.left-30)+'px';ft.style.top=(r.top-14)+'px';document.body.appendChild(ft);
+ requestAnimationFrame(()=>{ft.style.top=(r.top-72)+'px';ft.style.opacity='0';});
+ setTimeout(()=>ft.remove(),1050);
+ cur.teaser='好点了好点了，先这样吧。';
+}
+/* tribe backdrop silhouette */
+$('#bg').innerHTML=`<svg viewBox="0 0 390 300" preserveAspectRatio="none">
+ <path d="M0 120 L70 40 L130 120 L200 60 L270 120 L330 50 L390 120 L390 300 L0 300Z" fill="#3f6b34"/>
+ <g font-size="34"><text x="26" y="190">🏕️</text><text x="160" y="215">⛺</text><text x="300" y="190">🛖</text></g>
+ <path d="M0 250 Q195 215 390 250 L390 300 L0 300Z" fill="#33582a"/></svg>`;
+renderCards();
+const stage=new URLSearchParams(location.search).get('stage');
+if(stage==='event'){setTimeout(()=>$('#banner').classList.add('on'),350);}
+if(stage==='menu'){openSheet('user');}
+if(stage==='mood'){openSheet('user');setTimeout(()=>document.querySelector('.bubble .fix').click(),600);}
+if(stage==='gif'){openSheet('boss');setTimeout(()=>document.querySelector('.bubble .fix').click(),900);}
+</script></body></html>

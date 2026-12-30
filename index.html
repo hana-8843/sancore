@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>三核演义 · 大家都在骂什么</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#fff;touch-action:manipulation;
+ background:linear-gradient(#ffe3a3 0,#ffc98a 30%,#f7a56b 62%,#7fae5a 62.2%,#5d8f43 100%);min-height:100dvh;overflow-x:hidden}
+#bg{position:fixed;left:0;right:0;bottom:0;height:38dvh;z-index:0;opacity:.5;pointer-events:none}
+#bg svg{width:100%;height:100%;display:block}
+#top{position:sticky;top:0;z-index:30;background:linear-gradient(#5b3a22,#4a2e1a);border-bottom:3px solid #2c1a0e;
+ padding:7px 10px;box-shadow:0 4px 14px rgba(0,0,0,.4);display:flex;align-items:center;gap:6px}
+#top b{font-size:15px;letter-spacing:1px;white-space:nowrap}
+.pill{background:#fff3d6;color:#4a2e1a;border-radius:999px;padding:2px 9px;font-size:12.5px;font-weight:800;white-space:nowrap}
+.pill.roll{animation:pillpop .45s cubic-bezier(.2,2.2,.4,1)}
+@keyframes pillpop{40%{transform:scale(1.22) rotate(-2deg)}}
+#warBtn{flex:0 0 78px;width:78px;white-space:nowrap;text-align:center;margin-left:auto;background:#ffd75e;border:0;
+ border-radius:9px;padding:6px 0;font-weight:900;font-size:13px;cursor:pointer;color:#4a2e1a}
+main{position:relative;z-index:1;padding:10px 12px calc(84px + env(safe-area-inset-bottom,0px))}
+#hint{text-align:center;font-size:16.5px;font-weight:900;color:#5b2d12;text-shadow:0 1px 0 #ffe9c4;margin:2px 0 10px}
+.card{background:rgba(255,248,232,.96);color:#3a2410;border:3px solid #5b3a22;border-radius:20px;padding:9px 12px 10px;
+ margin-bottom:11px;box-shadow:0 8px 20px rgba(90,45,10,.35);cursor:pointer;position:relative}
+.card:active{transform:scale(.985)}
+.bar{display:flex;height:19px;border-radius:999px;overflow:hidden;border:2px solid #5b3a22;background:#999}
+.bar i{display:flex;align-items:center;justify-content:center;height:100%;font-style:normal;font-size:10.5px;font-weight:900;
+ color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.45);white-space:nowrap;overflow:hidden;transition:width .9s cubic-bezier(.2,.9,.3,1)}
+.barLab{display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:#7a5a34;margin:2px 2px 4px}
+.barLab .me{color:#c22e33}
+.row{display:flex;gap:10px;align-items:center}
+.face{flex:0 0 128px;width:128px;height:128px}
+.face svg{width:100%;height:100%;display:block;overflow:visible}
+.face.duang svg{animation:duang .55s cubic-bezier(.2,2.4,.4,1)}
+@keyframes duang{30%{transform:scale(1.14,.82) rotate(-2deg)}55%{transform:scale(.9,1.12) rotate(2deg)}75%{transform:scale(1.05,.96)}}
+.info{flex:1;min-width:0}
+.info h2{margin:0;font-size:21px;line-height:1.15}
+.info .who{font-size:12px;font-weight:800;color:#8a6a42;margin:1px 0 6px}
+.teaser{position:relative;background:#fff;border:2.5px solid #3a2410;border-radius:14px;padding:7px 10px;
+ font-size:15px;font-weight:800;line-height:1.3}
+.teaser:before{content:"";position:absolute;left:-11px;top:16px;border:6px solid transparent;border-right:8px solid #3a2410}
+.teaser:after{content:"";position:absolute;left:-6px;top:17.5px;border:4.5px solid transparent;border-right:6px solid #fff}
+.moodTag{display:inline-block;margin-top:7px;font-size:11.5px;font-weight:900;border-radius:999px;padding:2px 9px;color:#fff}
+.m-angry{background:#e5484d}.m-meh{background:#f08c1e}.m-happy{background:#2f9e44}
+.go{position:absolute;right:12px;top:44px;font-size:20px;font-weight:900;color:#b98d55}
+#bottom{position:fixed;left:0;right:0;bottom:0;z-index:35;display:flex;gap:8px;align-items:flex-end;
+ padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));pointer-events:none}
+#ticker{pointer-events:auto;flex:1;min-width:0;background:rgba(44,26,14,.9);border:2px solid #ffd75e;border-radius:12px;
+ padding:9px 11px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#ticker b{color:#ffd75e}#ticker small{color:#cbbd93}
+#endBtn{pointer-events:auto;background:linear-gradient(#e5484d,#c22e33);color:#fff;border:3px solid #5b1a1a;border-radius:16px;
+ padding:13px 18px;font-size:16.5px;font-weight:900;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.45);white-space:nowrap}
+#endBtn:disabled{opacity:.45}
+#banner{position:fixed;left:10px;right:10px;top:56px;z-index:45;background:linear-gradient(#e5484d,#b91f27);color:#fff;
+ border:3px solid #5b1a1a;border-radius:16px;padding:10px 14px;font-weight:900;font-size:16px;text-align:center;
+ box-shadow:0 10px 26px rgba(0,0,0,.5);transform:translateY(-220%);visibility:hidden;transition:transform .45s cubic-bezier(.2,1.6,.4,1),visibility 0s .45s}
+#banner.on{transform:none;visibility:visible;transition:transform .45s cubic-bezier(.2,1.6,.4,1)}
+#banner small{display:block;font-size:12.5px;font-weight:700;opacity:.92;margin-top:2px}
+#scrim{position:fixed;inset:0;background:rgba(40,20,5,.55);z-index:48;opacity:0;pointer-events:none;transition:opacity .3s}
+#scrim.on{opacity:1;pointer-events:auto}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff8e8;color:#3a2410;border-top:4px solid #5b3a22;
+ border-radius:24px 24px 0 0;padding:12px 14px calc(16px + env(safe-area-inset-bottom,0px));max-height:88dvh;overflow:auto;
+ transform:translateY(105%);transition:transform .42s cubic-bezier(.2,1.25,.35,1);box-shadow:0 -12px 34px rgba(0,0,0,.5)}
+#sheet.on{transform:none}
+#sheet .head{display:flex;gap:12px;align-items:center}
+#sheet .face{flex-basis:104px;width:104px;height:104px}
+#sheet h2{margin:0;font-size:20px}
+#sheet .sub{font-size:12.5px;font-weight:800;color:#8a6a42;margin-top:2px}
+#closeBtn{margin-left:auto;align-self:flex-start;background:#eadfc6;border:2px solid #5b3a22;border-radius:999px;
+ width:34px;height:34px;font-size:16px;font-weight:900;cursor:pointer;color:#5b3a22;flex:none}
+#sheet .bar{margin-top:9px}
+.bubbles{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.bubble{display:flex;gap:8px;align-items:stretch}
+.bubble .say{flex:1;position:relative;background:#fff;border:2.5px solid #3a2410;border-radius:16px;
+ padding:9px 12px;font-size:16px;font-weight:800;line-height:1.35}
+.bubble.hot .say{border-color:#c22e33;background:#fff1f1}
+.bubble .hotTag{position:absolute;top:-10px;left:10px;background:#e5484d;color:#fff;font-size:10.5px;font-weight:900;
+ border-radius:999px;padding:1px 8px;transform:rotate(-3deg)}
+.bubble .fix{flex:0 0 104px;border:3px solid #5b1a1a;border-radius:16px;background:linear-gradient(#ffb020,#f08c1e);
+ color:#fff;font-weight:900;font-size:14px;cursor:pointer;line-height:1.3;text-shadow:0 1px 1px rgba(0,0,0,.3);
+ box-shadow:0 4px 0 #5b1a1a;padding:6px 4px}
+.bubble .fix:active{transform:translateY(3px);box-shadow:0 1px 0 #5b1a1a}
+.bubble .fix small{display:block;font-size:11px;font-weight:800}
+.bubble .fix .fx{font-size:10.5px;font-weight:700;opacity:.95}
+.bubble .fix:disabled{background:#c9bda6;border-color:#8a7a5c;box-shadow:0 4px 0 #8a7a5c;cursor:default}
+.bubble.done .say{background:#e9f7ec;border-color:#2f9e44;color:#1e6b2e}
+.bubble.done .fix{background:#2f9e44;border-color:#14532d;box-shadow:0 4px 0 #14532d;pointer-events:none}
+.bubble.pop{animation:bpop .55s cubic-bezier(.2,2.4,.4,1)}
+@keyframes bpop{30%{transform:scale(1.06,.9) rotate(-1.2deg)}55%{transform:scale(.96,1.07) rotate(1deg)}}
+.coin{position:fixed;z-index:60;font-size:20px;pointer-events:none;transition:all .75s cubic-bezier(.3,.7,.4,1)}
+.floatTxt{position:fixed;z-index:61;font-weight:900;font-size:19px;color:#c22e33;text-shadow:0 2px 0 #fff;
+ pointer-events:none;transition:all 1s ease-out}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(330px,88vw);z-index:55;background:#fff8e8;color:#3a2410;
+ border-left:4px solid #5b3a22;padding:16px;transform:translateX(105%);transition:transform .4s cubic-bezier(.2,1.2,.35,1);
+ box-shadow:-12px 0 34px rgba(0,0,0,.45);overflow:auto}
+#drawer.on{transform:none}
+#drawer h3{margin:16px 0 8px;font-size:16px}#drawer h3:first-child{margin-top:0}
+#drawer p{font-size:13.5px;line-height:1.65;font-weight:600}
+#drawer .x{float:right;background:none;border:0;font-size:20px;color:#8a6a4a;cursor:pointer}
+.kv{display:flex;justify-content:space-between;font-size:13.5px;padding:3px 0;border-bottom:1px dashed #e2d5ae}
+.chips{font-size:12px;color:#6b6350;line-height:2}
+.chips span{background:#fdf6e3;border:1.5px solid #cbbd93;border-radius:999px;padding:2px 8px;margin-right:5px;white-space:nowrap}
+.feed{font-size:13px;line-height:1.55}
+.feed div{padding:6px 0;border-bottom:1px dashed #e2d5ae}
+.feed .ev{color:#b03a2e;font-weight:600}.feed .flavor{color:#7a5c00}
+.feed small{color:#b3a67f;font-size:10.5px}
+.legend{font-size:12.5px;color:#6b6350;line-height:1.7}
+.tribeMini{font-size:34px;letter-spacing:6px;text-align:center;margin:8px 0}
+#pick{position:fixed;inset:0;z-index:38;pointer-events:none}
+#pick .sheet{position:absolute;left:0;right:0;bottom:0;pointer-events:auto;
+ background:rgba(44,26,14,.97);border-top:3px solid #ffd75e;border-radius:22px 22px 0 0;
+ box-shadow:0 -10px 30px rgba(0,0,0,.45);padding:12px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+/* pick mode: shrink the three faces so the boss card clears the pick sheet whole */
+body.pickMode main{padding-top:6px}
+body.pickMode #hint{font-size:14px;margin-bottom:6px}
+body.pickMode .card{padding:6px 10px 7px;margin-bottom:7px;pointer-events:none}
+body.pickMode .bar{height:15px}
+body.pickMode .barLab{font-size:9.5px;margin:1px 2px 2px}
+body.pickMode .face{flex-basis:min(88px,11dvh);width:min(88px,11dvh);height:min(88px,11dvh)}
+body.pickMode .info h2{font-size:17px}
+body.pickMode .info .who{font-size:10.5px;margin:0 0 3px}
+body.pickMode .teaser{font-size:12.5px;padding:4px 8px}
+body.pickMode .moodTag{margin-top:4px;font-size:10px;padding:1px 7px}
+body.pickMode .go{display:none}
+@media (max-height:720px){
+ body.pickMode .info .who{display:none}
+ body.pickMode .teaser{font-size:11.5px}
+ #pick h1{font-size:19px}.pick p{font-size:10.5px}
+}
+#pick h1{margin:0;font-size:22px;letter-spacing:3px;text-shadow:2px 2px 0 rgba(0,0,0,.4)}
+#pick .sub{color:#ffe9c4;font-weight:700;margin:1px 0 4px;font-size:12.5px}
+.pick{display:flex;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;cursor:pointer;
+ background:#fff8e8;color:#3a2410;border:3px solid #5b3a22;border-radius:15px;padding:5px 12px;margin-top:6px;
+ box-shadow:0 5px 14px rgba(0,0,0,.4)}
+.pick:active{transform:scale(.985)}
+.pick .ava{font-size:26px}.pick b{font-size:16px}
+.pick .tag{display:inline-block;color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;margin-left:5px;vertical-align:2px}
+.pick .core{color:#8a7f63;font-size:12px}
+.pick p{margin:0;font-size:11.5px;color:#5c5546;line-height:1.35}
+#result{position:fixed;inset:0;z-index:46;background:rgba(20,12,6,.5);display:none;align-items:center;justify-content:center;padding:16px}
+#result.on{display:flex}
+#result .card2{background:#fff8e8;color:#3a2410;border:3px solid #5b3a22;border-radius:20px;
+ box-shadow:0 12px 34px rgba(0,0,0,.55);padding:20px;width:min(340px,92vw);text-align:center}
+#result h2{margin:4px 0 12px}
+.bar-row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13.5px}
+.bar-row .nm{width:92px;flex:none;font-weight:700;text-align:left;white-space:nowrap}
+.bar-row .bar{flex:1;height:16px}
+.bar-row .val{width:48px;text-align:right}
+#result button{font:inherit;font-weight:800;font-size:16px;padding:12px 26px;border:3px solid #5b3a22;
+ border-radius:14px;background:#ffd75e;color:#3a2410;cursor:pointer;margin-top:10px}
+</style></head><body>
+<div id="bg"></div>
+<header id="top"></header>
+<div id="banner"></div>
+<main><div id="hint">大家都在骂什么？点个人听听 👇</div><div id="cards"></div></main>
+<div id="bottom"><div id="ticker"></div><button id="endBtn">结束本月 ▶</button></div>
+<div id="scrim"></div>
+<section id="sheet"></section>
+<aside id="drawer"></aside>
+<div id="pick"></div>
+<div id="result"></div>
+<script src="engine.js"></script>
+<script>
+const E=window.Sancore, $=s=>document.querySelector(s);
+const fmt=n=>(Math.round(n*10)/10).toString();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const COL={rprx:'#e5484d',cat:'#f08c1e',kt:'#2f9e44',undecided:'#9a958c'};
+let st=null,disp=null,cur=null,lastEvent=null,bannerTimer=null;
+const doneSet=new Set();
+
+/* ---------- people + complaint pools (Hana copy pack, colloquial only) ---------- */
+/* affinity: presentation derivation of segment shares; opening shares match style frame */
+const PEOPLE=[
+ {id:'user',name:'普通用户',who:'小白 · 就想刷个视频',skin:'#ffd9b3',aff:{rprx:.5,cat:.9,kt:1.85,undecided:.8},
+  pool:[
+   {say:'一直连不上，急死了！',act:'compat',fix:'修稳定'},
+   {say:'看个视频转圈半天，弹幕都飘过去了',act:'feature',fix:'上新伪装'},
+   {say:'打团打到一半掉了，队友问我是不是跑了',act:'refactor',fix:'大扫除'},
+   {say:'隔壁那个就能连，凭啥我的不行？',act:'compat',fix:'修稳定'},
+   {say:'晚高峰卡成 PPT，刷个图都费劲',act:'platform',fix:'多开线路'},
+   {say:'听说隔壁出了新招，你们呢？',act:'selfdev',fix:'出新招'},
+   {say:'更新完更卡了，能不能别乱改',act:'cut',fix:'断舍离'},
+   {say:'机场跑路了，求收留！',act:'platform',fix:'开门迎客'},
+   {say:'没人听说过你们啊，我朋友都用隔壁',act:'ads',fix:'打广告'},
+   {say:'客服半天不回，作者是不是没睡觉',act:'rest',fix:'睡好觉'}]},
+ {id:'geek',name:'极客',who:'绿屏大佬 · 配置文件当饭吃',skin:'#f2e3c9',aff:{rprx:2.08,cat:.96,kt:.32,undecided:.64},
+  pool:[
+   {say:'半天不更新，仓库都长草了',act:'selfdev',fix:'发版本'},
+   {say:'issue 开了一个月，没人理',act:'compat',fix:'回 issue'},
+   {say:'配置跟迷宫一样，文档全靠猜',act:'compat',fix:'补文档理规则'},
+   {say:'又 breaking 了，我配置白改了',act:'cut',fix:'断舍离'},
+   {say:'别人都有新协议了，就你没有',act:'selfdev',fix:'出新招'},
+   {say:'日志一堆 warning，看着心慌',act:'refactor',fix:'大扫除'},
+   {say:'README 还是去年的，照着配全错',act:'compat',fix:'补文档'},
+   {say:'这么好用，怎么就没人知道',act:'ads',fix:'打广告'},
+   {say:'路由规则绕来绕去，我头都大了',act:'feature',fix:'上新伪装'},
+   {say:'新平台半天不上，我设备都买好了',act:'platform',fix:'扩平台'},
+   {say:'作者是不是熬夜熬傻了，越修越怪',act:'rest',fix:'睡好觉'}]},
+ {id:'boss',name:'机场主老板',who:'金链大哥 · 节点就是命',skin:'#e8b07e',aff:{rprx:.8,cat:1.92,kt:.56,undecided:.72},
+  pool:[
+   {say:'省墙又发力了，节点红一片',act:'feature',fix:'上新伪装'},
+   {say:'一晚上封我三段，换到手软',act:'selfdev',fix:'换协议'},
+   {say:'用户天天骂我，我赔笑脸都僵了',act:'compat',fix:'修稳定'},
+   {say:'隔壁打价格战，我用户全跑了',act:'ads',fix:'打广告'},
+   {say:'流量费又涨了，赚的全交出去了',act:'cut',fix:'断舍离'},
+   {say:'大客户要退款，哄不住了',act:'compat',fix:'修稳定'},
+   {say:'订阅老失效，用户全来问我',act:'refactor',fix:'大扫除'},
+   {say:'被人打了，救命啊！',act:'feature',fix:'上新伪装'},
+   {say:'新出的那个平台，用户都在问',act:'platform',fix:'扩平台'},
+   {say:'作者你睡醒没，节点还红着呢',act:'rest',fix:'睡好觉'}]}
+];
+/* event -> hot complaints (Hana mapping) */
+const HOT={
+ firewall:{user:{say:'省墙又发力了，翻不过去！！',act:'feature',fix:'上新伪装'},
+           boss:{say:'省墙又发力了，我节点全红了！',act:'feature',fix:'上新伪装'},
+           geek:{say:'特征被针对了，一连就被认出来',act:'selfdev',fix:'换协议'}},
+ identified:{geek:{say:'指纹被认出来了，这下全知道了',act:'selfdev',fix:'换协议'},
+             boss:{say:'节点红了红了，快想办法！',act:'selfdev',fix:'换协议'}},
+ airport:{user:{say:'我机场跑路了，求收留！！',act:'platform',fix:'开门迎客'}},
+ stars:{user:{say:'隔壁那个好稳啊，我朋友都过去了',act:'ads',fix:'打广告'},
+        geek:{say:'隔壁爆火了，人家更新还勤',act:'selfdev',fix:'发版本'},
+        boss:{say:'隔壁稳得不行，我用户要跑了',act:'ads',fix:'打广告'}},
+ tea:{user:{say:'作者去哪了？好久没动静了',act:'rest',fix:'睡好觉'},
+      geek:{say:'作者去哪了，仓库没人管了',act:'rest',fix:'睡好觉'},
+      boss:{say:'作者去哪了，我节点还等着呢',act:'rest',fix:'睡好觉'}},
+ vuln:{user:{say:'祖传的毛病又犯了，刚修好又坏',act:'refactor',fix:'大扫除'},
+       geek:{say:'祖传代码出事了，快收拾',act:'refactor',fix:'大扫除'},
+       boss:{say:'祖传的又出事，用户又来骂我了',act:'refactor',fix:'大扫除'}}
+};
+const BANNER={
+ firewall:['🧱 省墙又发力了！','刚发生的：好多人喊翻不过去……'],
+ identified:['👀 有人被认出来了','刚发生的：指纹藏不住了……'],
+ airport:['🏃 一家机场跑路了','刚发生的：用户四处求收留……'],
+ stars:['⭐ 隔壁爆火了','刚发生的：人家声量大涨……'],
+ tea:['🍵 有人被请喝茶了','刚发生的：作者暂时没动静……'],
+ vuln:['🕸️ 祖传的出事了','刚发生的：老毛病又犯了……']
+};
+const MOODS=['angry','meh','happy'],MOOD_TXT=['😡 骂骂咧咧','🙄 勉强能忍','😎 还算满意'];
+
+function shares(p){
+ const raw={};let tot=0;
+ for(const id of[...E.FIDS,'undecided']){
+   const v=id==='undecided'?disp.und:disp.sup[id];
+   raw[id]=Math.max(0,v)*p.aff[id];tot+=raw[id];
+ }
+ tot=tot||1;
+ return [...E.FIDS,'undecided'].map(id=>({id,v:raw[id]/tot*100}));
+}
+function myShare(p){return shares(p).find(s=>s.id===st.player).v;}
+function moodOf(p){const v=myShare(p);return v>=32?'happy':v>=18?'meh':'angry';}
+function complaints(p){
+ const out=[];
+ const hot=lastEvent&&lastEvent.month===st.month-1?HOT[lastEvent.type]?.[p.id]:null;
+ if(hot)out.push({...hot,hot:true});
+ const off=((st.month-1)*3)%p.pool.length;
+ for(let i=0;out.length<4&&i<p.pool.length;i++){
+   const b=p.pool[(off+i)%p.pool.length];
+   /* one menu, four different fixes: no duplicate action (e.g. two 修稳定) */
+   if(!out.some(x=>x.say===b.say||x.act===b.act))out.push(b);
+ }
+ return out;
+}
+
+/* ---------- faces (Hana character notes, three moods each) ---------- */
+function faceSVG(p,mood){
+ const brow=mood==='angry'?'M38 62 L62 72 M102 62 L78 72':mood==='happy'?'M38 58 Q50 52 62 58 M78 58 Q90 52 102 58':'M38 60 L62 60 M78 60 L102 60';
+ const mouth=p.id==='boss'&&mood==='meh'?'M50 102 Q70 116 90 102'
+   :mood==='angry'?'M52 108 Q70 94 88 108':mood==='happy'?'M50 100 Q70 122 90 100':'M54 106 L86 106';
+ let eyes;
+ if(p.id==='user'&&mood==='happy')
+   eyes='<text x="38" y="90" font-size="24">⭐</text><text x="78" y="90" font-size="24">⭐</text>';
+ else if(p.id==='geek'&&mood==='angry') /* eye-roll */
+   eyes='<circle cx="50" cy="76" r="5" fill="#222"/><circle cx="90" cy="76" r="5" fill="#222"/><path d="M40 88 L60 88 M80 88 L100 88" stroke="#222" stroke-width="4" stroke-linecap="round"/>';
+ else if(mood==='angry')
+   eyes='<circle cx="50" cy="80" r="5" fill="#222"/><circle cx="90" cy="80" r="5" fill="#222"/>';
+ else if(mood==='happy')
+   eyes='<path d="M40 82 Q50 72 60 82 M80 82 Q90 72 100 82" stroke="#222" stroke-width="5" fill="none" stroke-linecap="round"/>';
+ else
+   eyes='<circle cx="50" cy="80" r="6" fill="#222"/><circle cx="90" cy="80" r="6" fill="#222"/><path d="M40 72 L60 72 M80 72 L100 72" stroke="#222" stroke-width="4" stroke-linecap="round"/>';
+ const extra=mood==='angry'?'<text x="104" y="40" font-size="26">💢</text>'
+   +(p.id==='boss'?'<rect x="14" y="132" width="112" height="10" rx="4" fill="#7a4a2e"/><text x="96" y="128" font-size="24">👊</text>'
+     :'<path d="M24 66 q-6 12 0 18 q6-6 0-18" fill="#6ec6ff"/>')
+  :mood==='happy'?'<text x="102" y="38" font-size="22">✨</text><ellipse cx="36" cy="98" rx="9" ry="5" fill="#ffb3ab" opacity=".8"/><ellipse cx="104" cy="98" rx="9" ry="5" fill="#ffb3ab" opacity=".8"/>'
+   +(p.id==='boss'?'<text x="100" y="122" font-size="26">💵</text>':p.id==='geek'?'<text x="98" y="66" font-size="20">👆</text>':'')
+  :(p.id==='boss'?'<path d="M110 60 q-6 12 0 18 q6-6 0-18" fill="#6ec6ff"/><text x="100" y="124" font-size="20">🧮</text>':'');
+ let top='',body='';
+ if(p.id==='user'){ /* round face, hood, hugging phone */
+  top='<path d="M16 96 Q8 18 70 12 Q132 18 124 96 L108 96 Q112 34 70 30 Q28 34 32 96Z" fill="#e8912d"/>'
+     +'<path d="M28 52 L36 24 L48 40 L58 18 L70 38 L84 20 L92 40 L104 28 L112 52 Q70 32 28 52Z" fill="#2b2b3a"/>';
+  body='<path d="M22 140 Q70 112 118 140 L118 150 L22 150Z" fill="#1f9e9a"/>'
+     +'<rect x="92" y="94" width="32" height="52" rx="6" fill="#222" transform="rotate(10 108 120)"/>'
+     +'<rect x="97" y="101" width="22" height="36" rx="3" fill="#bfe9ff" transform="rotate(10 108 120)"/>'
+     +(mood==='happy'?'<text x="100" y="128" font-size="16" transform="rotate(10 108 120)">✓</text>'
+       :'<text x="101" y="128" font-size="17" font-weight="900" fill="#e5484d" transform="rotate(10 108 120)">✕</text>');
+ }else if(p.id==='geek'){ /* green code, dark circles, keyboard, thermos */
+  top='<path d="M26 54 Q24 14 70 14 Q116 14 114 54 L104 54 Q106 28 70 28 Q34 28 36 54Z" fill="#3a3a4a"/>'
+     +'<path d="M20 78 Q16 30 70 26 Q124 30 120 78" stroke="#222" stroke-width="9" fill="none"/>'
+     +'<rect x="12" y="70" width="20" height="34" rx="9" fill="#222"/><rect x="108" y="70" width="20" height="34" rx="9" fill="#222"/>'
+     +'<rect x="16" y="78" width="12" height="18" rx="6" fill="#39ff6a"/><rect x="112" y="78" width="12" height="18" rx="6" fill="#39ff6a"/>';
+  body='<path d="M20 140 Q70 112 120 140 L120 150 L20 150Z" fill="#2e2e3e"/>'
+     +'<rect x="34" y="128" width="72" height="17" rx="4" fill="#1c1c26"/>'
+     +'<g fill="#39ff6a">'+Array.from({length:12},(_,i)=>`<rect x="${39+(i%6)*11}" y="${132+Math.floor(i/6)*7}" width="8" height="4.5" rx="1.5"/>`).join('')+'</g>'
+     +'<rect x="112" y="112" width="15" height="30" rx="5" fill="#c22e33"/><rect x="115" y="106" width="9" height="8" rx="2" fill="#8a1f24"/>'
+     +'<g fill="#8a7a66">'+Array.from({length:14},(_,i)=>`<circle cx="${48+(i%7)*8}" cy="${116+Math.floor(i/7)*7}" r="1.8"/>`).join('')+'</g>'
+     +'<ellipse cx="50" cy="92" rx="11" ry="4.5" fill="#5a4a6b" opacity=".55"/><ellipse cx="90" cy="92" rx="11" ry="4.5" fill="#5a4a6b" opacity=".55"/>';
+ }else{ /* gold chain, shades on head (never dropped), floral shirt, bill */
+  top='<path d="M28 50 Q30 12 72 12 Q112 14 112 50 Q92 30 60 34 Q38 38 28 50Z" fill="#14141c"/>'
+     +'<g transform="rotate(-7 70 26)"><rect x="30" y="16" width="34" height="17" rx="8" fill="#14141c" stroke="#ffc400" stroke-width="2.5"/><rect x="76" y="16" width="34" height="17" rx="8" fill="#14141c" stroke="#ffc400" stroke-width="2.5"/><rect x="62" y="22" width="16" height="5" fill="#ffc400"/></g>';
+  body='<path d="M18 140 Q70 110 122 140 L122 150 L18 150Z" fill="#c94f7c"/>'
+     +'<g font-size="13"><text x="30" y="140">🌺</text><text x="92" y="138">🌼</text><text x="58" y="148">🌺</text></g>'
+     +'<path d="M56 122 L70 140 L84 122 L76 118 L70 128 L64 118Z" fill="#fff"/>'
+     +'<g fill="none" stroke="#ffc400" stroke-width="10">'+[0,1,2].map(i=>`<path d="M${36+i*5} ${114+i*8} Q70 ${146+i*8} ${104-i*5} ${114+i*8}"/>`).join('')+'</g>'
+     +'<circle cx="70" cy="146" r="8" fill="#ffc400" stroke="#b8860b" stroke-width="2"/><text x="64" y="151" font-size="11" font-weight="900" fill="#7a5200">¥</text>';
+ }
+ const glasses=p.id==='geek'
+  ?'<rect x="32" y="64" width="36" height="30" rx="7" fill="rgba(20,60,30,.88)" stroke="#39ff6a" stroke-width="3.5"/>'
+   +'<rect x="72" y="64" width="36" height="30" rx="7" fill="rgba(20,60,30,.88)" stroke="#39ff6a" stroke-width="3.5"/>'
+   +'<path d="M68 76 L72 76" stroke="#39ff6a" stroke-width="4"/>'
+   +'<text x="37" y="80" font-size="11" font-family="monospace" fill="#39ff6a">&gt;_</text><text x="37" y="92" font-size="9" font-family="monospace" fill="#39ff6a">ok</text>'
+   +'<text x="77" y="80" font-size="11" font-family="monospace" fill="#39ff6a">▓▓</text><text x="77" y="92" font-size="9" font-family="monospace" fill="#39ff6a">run</text>'
+  :'';
+ const tooth=p.id==='boss'&&mood!=='angry'?'<rect x="74" y="104" width="9" height="9" fill="#ffc400" stroke="#b8860b"/>':'';
+ return `<svg viewBox="0 0 140 150">
+  <ellipse cx="70" cy="82" rx="46" ry="50" fill="${p.skin}"/>
+  <ellipse cx="24" cy="84" rx="8" ry="12" fill="${p.skin}"/><ellipse cx="116" cy="84" rx="8" ry="12" fill="${p.skin}"/>
+  ${body}${top}
+  <path d="${brow}" stroke="#222" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+  ${p.id==='geek'?'':eyes}${glasses}
+  <path d="M70 84 Q76 94 69 97" stroke="#c98a5a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path d="${mouth}" stroke="#7a3b1e" stroke-width="5.5" fill="${mood==='happy'?'#8a3b2e':'none'}" stroke-linecap="round"/>
+  ${tooth}${extra}</svg>`;
+}
+function barHTML(p){
+ const sh=shares(p);
+ const lab=id=>id==='undecided'?'观望':(id===st.player?'你 ':'')+E.CFG.factions[id].name;
+ return `<div class="bar">${sh.map(s=>`<i style="width:${s.v}%;background:${COL[s.id]}">${s.v>=11?Math.round(s.v)+'%':''}</i>`).join('')}</div>
+ <div class="barLab">${sh.map(s=>`<span class="${s.id===st.player?'me':''}">${s.id==='undecided'?'':E.CFG.factions[s.id].emoji+' '}${lab(s.id)} ${Math.round(s.v)}%</span>`).join('')}</div>`;
+}
+
+/* ---------- top bar / rolling numbers ---------- */
+function targets(){
+ const f=st.factions[st.player];
+ return {funds:f.funds,ap:f.ap,und:st.undecided,
+  sup:Object.fromEntries(E.FIDS.map(id=>[id,st.factions[id].support]))};
+}
+function paintTop(){
+ const f=st.factions[st.player];
+ $('#top').innerHTML=`<b>🏕️ 三核演义</b>
+  <span class="pill">第 ${Math.min(st.month,12)} / 12 月</span>
+  <span class="pill" id="apPill">⚡ <span id="apNum">${Math.round(disp.ap)}</span></span>
+  <span class="pill" id="fundPill">💰 <span id="fundNum">${Math.round(disp.funds)}</span></span>
+  <button id="warBtn">🗺️ 战况</button>`;
+ $('#warBtn').onclick=openDrawer;
+ if(f.skipNext)$('#hint').textContent='🍵 这个月你被请喝茶，动不了，听听大家骂什么吧';
+ else if(!st.over)$('#hint').textContent='大家都在骂什么？点个人听听 👇';
+}
+let rollRaf=null,rollToken=0;
+function rollTop(dur=850){
+ const to=targets(),from=JSON.parse(JSON.stringify(disp));
+ cancelAnimationFrame(rollRaf);
+ const token=++rollToken;
+ setTimeout(()=>{if(token!==rollToken)return;disp=targets();paintTop();renderCards(false);if(cur)refreshSheetBar();},dur+150);
+ let t0=null;
+ function frame(t){
+  if(t0===null)t0=t;
+  const p=Math.max(0,Math.min(1,(t-t0)/dur));
+  const e=p<.45?2.2*p*p:1-Math.pow(-2*p+2,2)/2;
+  disp.funds=from.funds+(to.funds-from.funds)*e;
+  disp.ap=from.ap+(to.ap-from.ap)*e;
+  disp.und=from.und+(to.und-from.und)*e;
+  for(const id of E.FIDS)disp.sup[id]=from.sup[id]+(to.sup[id]-from.sup[id])*e;
+  paintTop();renderCards(false);if(cur)refreshSheetBar();
+  if(p<1)rollRaf=requestAnimationFrame(frame);
+ }
+ rollRaf=requestAnimationFrame(frame);
+}
+function renderTicker(){
+ const x=st.feed[0];
+ $('#ticker').innerHTML=x?`<b>江湖</b> 【${x.month}月】${esc(x.text)}${x.kind==='flavor'?' <small>改编自公开 issue</small>':''}`
+  :'<b>江湖</b> 暂时平静……才怪，上面三位已经在骂了。';
+}
+
+/* ---------- home cards ---------- */
+function renderCards(bind=true){
+ $('#cards').innerHTML=PEOPLE.map(p=>{
+  const mood=moodOf(p),teaser=complaints(p)[0].say;
+  return `<article class="card" data-id="${p.id}">${barHTML(p)}
+   <div class="row"><div class="face" id="face-${p.id}">${faceSVG(p,mood)}</div>
+    <div class="info"><h2>${p.name}</h2><div class="who">${p.who}</div>
+    <div class="teaser">“${esc(teaser)}”</div>
+    <span class="moodTag m-${mood}">${MOOD_TXT[MOODS.indexOf(mood)]}</span></div></div>
+   <div class="go">›</div></article>`;}).join('');
+ if(bind)document.querySelectorAll('.card').forEach(c=>c.onclick=()=>openSheet(c.dataset.id));
+}
+
+/* ---------- complaint sheet ---------- */
+function gainOf(key){
+ const m=E.CFG.factions[st.player].mods,f=st.factions[st.player];
+ if(key==='selfdev')return E.CFG.actions.selfdev.gain+(m.selfdevGain||0);
+ if(key==='compat')return E.CFG.actions.compat.gain;
+ if(key==='feature')return E.CFG.actions.feature.gain+(m.featureGain||0);
+ if(key==='platform')return E.CFG.actions.platform.gain+(m.platformGain||0);
+ if(key==='ads')return E.CFG.actions.ads.gain*(m.adsMul||1)/(1+f.adsUsed*E.CFG.actions.ads.diminish);
+ return 0;
+}
+function effectText(key){
+ if(key==='refactor')return '负担 -8 · 只图清爽';
+ if(key==='cut')return '负担大降 · 支持 -2%';
+ if(key==='rest')return '精力 +30 · 整月';
+ const extra=['selfdev','feature','platform','compat'].includes(key)?' · 多一箱':'';
+ return `支持约 +${fmt(gainOf(key))}%${extra}`;
+}
+function cantReason(key){
+ const f=st.factions[st.player];
+ if(st.over)return '本局结束了';
+ if(f.out)return '你出局了';
+ if(f.skipNext)return '本月停更';
+ if(f.rested)return '已躺平了';
+ if(key==='rest'&&f.acted.length)return '已忙开了，睡不着';
+ if(key==='cut'&&!f.items.some(i=>i.type==='protocol'))return '没旧的可拆了';
+ const c=E.actionCost(st,f,key);
+ if(c.funds>f.funds)return '钱不够了';
+ if(c.ap>f.ap)return '行动力不够了';
+ return '';
+}
+function bubbleHTML(p,b){
+ const done=doneSet.has(`${st.month}:${p.id}:${b.say}`);
+ const c=E.actionCost(st,st.factions[st.player],b.act);
+ const cost=b.act==='ads'?'花 30 💰':b.act==='rest'?'花整个月':`花 ${c.ap} ⚡`;
+ const why=done?'':cantReason(b.act);
+ return `<div class="bubble ${b.hot?'hot':''} ${done?'done':''}" data-say="${esc(b.say)}">
+  <div class="say">${b.hot?'<span class="hotTag">刚发生的</span>':''}“${done?'好点了好点了，先这样吧。':esc(b.say)}”</div>
+  <button class="fix" data-act="${b.act}" data-fix="${esc(b.fix)}" ${done||why?'disabled':''}>
+   ${done?'✓ 搞定':esc(b.fix)}<small>${done?'':cost}</small>
+   <small class="fx">${done?'':why||effectText(b.act)}</small></button></div>`;
+}
+function sheetHTML(p){
+ const mood=moodOf(p);
+ return `<div class="head"><div class="face" id="sheetFace">${faceSVG(p,mood)}</div>
+   <div><h2>${p.name}怎么说</h2><div class="sub">大多数人的评价 · 骂得越凶，越得听</div>
+   <span class="moodTag m-${mood}">${MOOD_TXT[MOODS.indexOf(mood)]}</span></div>
+   <button id="closeBtn">✕</button></div>
+  <div id="sheetBar">${barHTML(p)}</div>
+  <div class="bubbles">${complaints(p).map(b=>bubbleHTML(p,b)).join('')}</div>`;
+}
+function bindSheet(){
+ $('#closeBtn').onclick=closeSheet;
+ document.querySelectorAll('.bubble .fix').forEach(btn=>{
+  if(!btn.disabled)btn.onclick=()=>resolve(btn);
+ });
+}
+function openSheet(id){
+ cur=PEOPLE.find(p=>p.id===id);
+ $('#sheet').innerHTML=sheetHTML(cur);
+ $('#sheet').classList.add('on');$('#scrim').classList.add('on');
+ bindSheet();
+ const f=$('#sheetFace');f.classList.remove('duang');void f.offsetWidth;f.classList.add('duang');
+}
+function refreshSheetBar(){
+ const el=$('#sheetBar');if(el&&cur)el.innerHTML=barHTML(cur);
+}
+function closeSheet(){
+ $('#sheet').classList.remove('on');$('#scrim').classList.remove('on');cur=null;renderCards();
+}
+$('#scrim').onclick=closeSheet;
+
+function resolve(btn){
+ const row=btn.parentElement,say=row.dataset.say,key=btn.dataset.act;
+ const before=st.factions[st.player].support;
+ const res=E.act(st,st.player,key);
+ if(!res.ok){openSheet(cur.id);return;}
+ doneSet.add(`${st.month}:${cur.id}:${say}`);
+ const r=btn.getBoundingClientRect();
+ for(let n=0;n<6;n++){const c=document.createElement('div');c.className='coin';
+  c.textContent=key==='ads'?'💰':'⚡';
+  c.style.left=(r.left+r.width/2)+'px';c.style.top=r.top+'px';document.body.appendChild(c);
+  requestAnimationFrame(()=>{c.style.left=(60+Math.random()*140)+'px';c.style.top='8px';
+   c.style.opacity='0';c.style.transform='scale(.5) rotate(200deg)';});
+  setTimeout(()=>c.remove(),850);}
+ const dSup=st.factions[st.player].support-before;
+ if(Math.abs(dSup)>=0.05){
+  const ft=document.createElement('div');ft.className='floatTxt';
+  ft.textContent=(dSup>0?'+':'')+fmt(dSup)+'%';
+  ft.style.color=dSup>0?'#2f9e44':'#c22e33';
+  ft.style.left=(r.left-26)+'px';ft.style.top=(r.top-16)+'px';document.body.appendChild(ft);
+  requestAnimationFrame(()=>{ft.style.top=(r.top-78)+'px';ft.style.opacity='0';});
+  setTimeout(()=>ft.remove(),1050);
+ }
+ if(key==='refactor')floatNote(btn,'清爽了 ✨');
+ if(key==='rest')floatNote(btn,'精力 +30 🔥');
+ if(key==='cut')floatNote(btn,'拆了 🪓');
+ /* re-render sheet (done bubble green, other buttons re-priced), keep scroll */
+ const sc=$('#sheet').scrollTop;
+ $('#sheet').innerHTML=sheetHTML(cur);$('#sheet').scrollTop=sc;bindSheet();
+ const doneRow=[...document.querySelectorAll('.bubble')].find(x=>x.dataset.say===say);
+ if(doneRow)doneRow.classList.add('pop');
+ const f=$('#sheetFace');f.classList.remove('duang');void f.offsetWidth;f.classList.add('duang');
+ rollTop();renderTicker();
+}
+function floatNote(btn,txt){
+ const r=btn.getBoundingClientRect(),ft=document.createElement('div');
+ ft.className='floatTxt';ft.textContent=txt;ft.style.color='#2f9e44';
+ ft.style.left=(r.left-30)+'px';ft.style.top=(r.top-16)+'px';document.body.appendChild(ft);
+ requestAnimationFrame(()=>{ft.style.top=(r.top-78)+'px';ft.style.opacity='0';});
+ setTimeout(()=>ft.remove(),1050);
+}
+
+/* ---------- drawer: tribe / ledger / inventory / news ---------- */
+function openDrawer(){
+ const f=st.factions[st.player],fc=E.CFG.factions[st.player];
+ const byType=t=>f.items.filter(i=>i.type===t);
+ const rows=['protocol','feature','platform','compat'].map(t=>{
+  const items=byType(t);if(!items.length)return'';
+  return `<div class="kv"><span>${{protocol:'🧪 协议',feature:'🛡️ 功能',platform:'📱 平台',compat:'🧩 兼容层'}[t]} × ${items.length}</span><span>负担 +${items.length*E.CFG.burden[t]}</span></div>`;
+ }).join('');
+ $('#drawer').innerHTML=`<button class="x" id="drawerX">✕</button>
+  <h3>🗺️ 战况（部落退居幕后）</h3>
+  <div class="tribeMini">🌋🏕️⛺🛖🏝️</div>
+  <p>极客火山 · 手机平原 · 机场港 · 机房大陆 · 路由高原。
+  三家部落的旗帜还在那儿插着，但台前唱戏的，是那三张脸。</p>
+  <h3>${fc.emoji} ${fc.name} · 账本</h3>
+  <div class="kv"><span>支持率</span><b>${fmt(f.support)}%</b></div>
+  ${E.FIDS.filter(id=>id!==st.player).map(id=>`<div class="kv"><span>${E.CFG.factions[id].emoji} ${E.CFG.factions[id].name}</span><b>${fmt(st.factions[id].support)}%</b></div>`).join('')}
+  <div class="kv"><span>观望</span><b>${fmt(st.undecided)}%</b></div>
+  <div class="kv"><span>行动力 / 资金</span><b>⚡${f.ap} · 💰${Math.floor(f.funds)}</b></div>
+  <div class="kv"><span>精力</span><b>${Math.max(0,Math.round(f.energy))} / 100${f.burnouts?' · 过劳 '+f.burnouts+' 次':''}</b></div>
+  <div class="kv"><span>仓库负担（取整）</span><b>${Math.round(E.burden(st,f))}</b></div>${rows}
+  <div class="legend">负担越重，仓库越容易出事，bug、精力、行动力都会被它拖累。箱子堆得越高，越该大扫除收拾家底了。</div>
+  <h3>家底清单</h3><div class="chips">${f.items.map(i=>`<span>${i.type==='protocol'?'🧪':i.type==='feature'?'🛡️':i.type==='platform'?'📱':'🧩'} ${esc(i.name)}${i.identified?'（已识别）':i.type==='protocol'?' · '+i.age+'月':''}</span>`).join('')||'空空如也'}</div>
+  <h3>江湖快讯</h3><div class="feed">${st.feed.slice(0,16).map(x=>
+   `<div class="${x.kind==='event'?'ev':x.kind==='flavor'?'flavor':''}">【${x.month}月】${esc(x.text)}${x.kind==='flavor'?' <small>改编自公开 issue</small>':''}</div>`).join('')||'<div>江湖暂时平静。</div>'}</div>
+  <h3>怎么看这三张脸</h3><div class="legend">每人头上的条是这一群人里三家各占多少，灰的是观望。脸越臭，说明你在这一群混得越差；点人听投诉，点解决按钮花行动力、花钱，条和脸都会动。</div>`;
+ $('#drawer').classList.add('on');
+ $('#drawerX').onclick=()=>$('#drawer').classList.remove('on');
+}
+$('#ticker').onclick=openDrawer;
+
+/* ---------- month / result / pick ---------- */
+function showBanner(type){
+ const b=BANNER[type];if(!b)return;
+ const el=$('#banner');el.innerHTML=`${b[0]}<small>${b[1]}</small>`;
+ el.classList.add('on');
+ clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>el.classList.remove('on'),4200);
+}
+$('#endBtn').onclick=()=>{
+ if(!st||st.over||$('#pick').firstChild)return;
+ closeSheet();$('#drawer').classList.remove('on');
+ const feedBefore=st.feed.length;
+ const ev=E.endMonth(st);
+ lastEvent=ev?{type:ev.type,month:st.month-1}:null;
+ rollTop();renderTicker();paintTop();
+ if(ev)showBanner(ev.type);
+ else{
+  const fresh=st.feed.slice(0,Math.max(0,st.feed.length-feedBefore));
+  const fl=fresh.find(x=>x.kind==='flavor');
+  if(fl){const el=$('#banner');
+   el.innerHTML=`🗣️ 江湖又吵起来了<small>${esc(fl.text)}（改编自公开 issue）</small>`;
+   el.classList.add('on');clearTimeout(bannerTimer);
+   bannerTimer=setTimeout(()=>el.classList.remove('on'),4200);}
+ }
+ $('#endBtn').disabled=st.over;
+ if(st.over)setTimeout(showResult,ev?1500:600);
+};
+function showResult(){
+ const w=st.winner,wc=w?E.CFG.factions[w]:null,pf=st.factions[st.player];
+ const rows=E.FIDS.map(id=>[id,st.factions[id].support]).sort((a,b)=>b[1]-a[1])
+  .map(([id,s])=>`<div class="bar-row"><span class="nm">${E.CFG.factions[id].emoji} ${E.CFG.factions[id].name}</span>
+    <span class="bar"><i style="width:${Math.max(0,s)}%;background:${COL[id]}"></i></span>
+    <span class="val">${fmt(s)}%</span></div>`).join('');
+ const endCopy=pf.out&&pf.support<5?'你的支持率跌破 5%，江湖除名。三张脸都不想看你了。'
+  :pf.out?'你过劳三次，江湖除名。先把觉睡好。'
+  :'十二个月结束，支持率最高者胜。看看三张脸，谁在笑。';
+ $('#result').innerHTML=`<div class="card2"><div style="font-size:44px">${wc?wc.emoji:'🤷'}</div>
+  <h2>${w===st.player?'你拿下江湖！':wc?wc.name+' 拿下江湖':'无人胜出'}</h2>${rows}
+  <p style="color:#6b6350;font-size:13px">${endCopy}</p>
+  <button onclick="location.reload()">再来一局</button></div>`;
+ $('#result').classList.add('on');
+}
+function start(pid,seed){
+ st=E.newGame(pid,seed||Date.now()%100000000);
+ disp=targets();lastEvent=null;doneSet.clear();
+ document.body.classList.remove('pickMode');
+ $('#pick').innerHTML='';$('#result').classList.remove('on');
+ $('#bottom').style.visibility='';
+ closeSheet();paintTop();renderCards();renderTicker();
+ $('#endBtn').disabled=false;
+}
+function renderPick(){
+ document.body.classList.add('pickMode');
+ st=E.newGame('rprx',42);disp=targets();
+ paintTop();renderCards();renderTicker();
+ $('#bottom').style.visibility='hidden';
+ $('#pick').innerHTML=`<div class="sheet"><h1>三核演义 🏕️</h1>
+ <div class="sub">十二个月 · 三张脸定胜负。选一位开发者陪他打。</div>
+ ${E.FIDS.map(id=>{const f=E.CFG.factions[id];return `<button class="pick" data-pick="${id}">
+  <span class="ava">${f.emoji}</span><span><b>${f.name}</b><span class="tag" style="background:${COL[id]}">${f.tag}</span>
+  <span class="core"> ${f.core}</span><p>${f.desc}</p></span></button>`;}).join('')}</div>`;
+ document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>start(b.dataset.pick));
+}
+/* tribe backdrop silhouette */
+$('#bg').innerHTML=`<svg viewBox="0 0 390 300" preserveAspectRatio="none">
+ <path d="M0 120 L70 40 L130 120 L200 60 L270 120 L330 50 L390 120 L390 300 L0 300Z" fill="#3f6b34"/>
+ <g font-size="34"><text x="26" y="190">🏕️</text><text x="160" y="215">⛺</text><text x="300" y="190">🛖</text></g>
+ <path d="M0 250 Q195 215 390 250 L390 300 L0 300Z" fill="#33582a"/></svg>`;
+renderPick();
+
+/* demo stages for review screenshots: ?stage=pick|home|menu|mood|event|result */
+const stage=new URLSearchParams(location.search).get('stage');
+if(stage==='home'){start('rprx',20261230);}
+if(stage==='menu'){start('rprx',20261230);openSheet('user');}
+if(stage==='mood'){start('rprx',20261230);openSheet('user');
+ setTimeout(()=>{const b=document.querySelector('.bubble .fix');if(b&&!b.disabled)b.click();},600);}
+if(stage==='event'){start('rprx',20261230);
+ st.factions.rprx.items=st.factions.rprx.items.filter(i=>i.type!=='feature');
+ const ev=E.runEvent(st,()=>0.1,'firewall');
+ lastEvent={type:ev.type,month:st.month-1};
+ disp=targets();paintTop();renderCards();renderTicker();
+ setTimeout(()=>showBanner('firewall'),300);}
+if(stage==='result'){start('rprx',20261230);
+ let g=0;while(!st.over&&g++<20){
+  for(const k of['selfdev','feature','platform','compat'])E.act(st,'rprx',k);
+  E.endMonth(st);}
+ disp=targets();paintTop();renderCards();renderTicker();
+ $('#endBtn').disabled=true;showResult();}
+</script></body></html>

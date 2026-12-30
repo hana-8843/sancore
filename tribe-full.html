@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>三核演义 · 部落世界</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#2e4a3a;color:#fff;touch-action:manipulation}
+/* sticky top, compressed: one row + one support strip */
+#top{position:sticky;top:0;z-index:30;background:linear-gradient(#5b3a22,#4a2e1a);border-bottom:3px solid #2c1a0e;
+ padding:6px 10px 7px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+#top .row{display:flex;align-items:center;gap:6px}
+#top b{font-size:15px;letter-spacing:1px;white-space:nowrap}
+.pill{background:#fff3d6;color:#4a2e1a;border-radius:999px;padding:2px 9px;font-size:12.5px;font-weight:700;white-space:nowrap}
+#drawerBtn{white-space:nowrap;margin-left:auto;background:#ffd75e;border:0;border-radius:9px;padding:5px 11px;font-weight:800;font-size:13px;cursor:pointer}
+#supLabels{display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;margin-top:5px;color:#ffe9c4}
+#supLabels .me{color:#ffd75e}
+#supBar{display:flex;height:10px;border-radius:999px;overflow:hidden;margin-top:2px;background:#2c1a0e}
+#supBar i{display:block;height:100%;transition:width .85s cubic-bezier(.2,.9,.3,1)}
+.cont{position:relative;overflow:hidden}
+.cont svg{display:block;width:100%;height:auto}
+.plate{transition:opacity .25s;position:absolute;left:12px;top:10px;background:rgba(44,26,14,.82);border:2px solid #ffd75e;border-radius:12px;
+ padding:5px 11px;pointer-events:none}
+.plate h2{margin:0;font-size:18px}.plate p{margin:1px 0 0;font-size:12px;opacity:.9}
+.bld{cursor:pointer}.bld:active{filter:brightness(1.25)}
+.bld .tag{font-size:19px;font-weight:800;fill:#fff;paint-order:stroke;stroke:rgba(44,26,14,.85);stroke-width:5px}
+.bld .tagBig{font-size:23px}
+#bottom{position:fixed;left:0;right:0;bottom:0;z-index:35;display:flex;gap:8px;align-items:flex-end;
+ padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));pointer-events:none}
+#ticker{pointer-events:auto;flex:1;min-width:0;background:rgba(44,26,14,.88);border:2px solid #ffd75e;border-radius:12px;
+ padding:9px 11px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#ticker b{color:#ffd75e}
+#endBtn{pointer-events:auto;background:linear-gradient(#e5484d,#c22e33);color:#fff;border:3px solid #5b1a1a;border-radius:16px;
+ padding:13px 18px;font-size:16.5px;font-weight:900;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.45);white-space:nowrap}
+#endBtn:active{transform:translateY(2px)}
+#endBtn:disabled{opacity:.45}
+#panel{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:40;
+ background:#fff8e8;color:#3a2410;border:3px solid #5b3a22;border-radius:18px;padding:13px 16px;
+ box-shadow:0 10px 30px rgba(0,0,0,.5);transform:translateY(calc(100% + 96px));visibility:hidden;
+ transition:transform .25s,visibility 0s .25s}
+#panel.on{transform:none;visibility:visible;transition:transform .25s}
+#panel h3{margin:0 0 3px;font-size:19px}#panel p{margin:3px 0;font-size:14px;line-height:1.5}
+#panel .deal{font-weight:800;color:#8a4a12}
+#panel .go{width:100%;margin-top:9px;background:#d63c2f;color:#fff;border:0;border-radius:12px;
+ padding:13px;font-size:17px;font-weight:800;cursor:pointer}
+#panel .go:disabled{background:#b8a888}
+#panel .x{position:absolute;right:10px;top:8px;background:none;border:0;font-size:20px;color:#8a6a4a;cursor:pointer}
+#pBarWrap{height:13px;background:#e8dcc0;border-radius:999px;overflow:hidden;margin-top:9px}
+#pBar{height:100%;width:100%;background:linear-gradient(90deg,#ffd75e,#ff9a2a);border-radius:999px}
+#toast{position:fixed;top:88px;left:10px;right:10px;z-index:45;background:#fff8e8;color:#3a2410;
+ border:3px solid #5b3a22;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.45);padding:10px 14px;
+ font-size:14.5px;font-weight:700;text-align:center;transition:opacity .3s,transform .3s}
+#toast small{display:block;color:#b3a67f;font-size:10.5px;font-weight:400;margin-top:2px}
+body.toastOn .plate{opacity:.12}
+#toast.hidden{opacity:0;transform:translateY(-12px);pointer-events:none}
+#drawer{position:fixed;inset:0;z-index:50;background:rgba(20,12,6,.55);display:none}
+#drawer.on{display:block}
+#drawer .sheet{position:absolute;right:0;top:0;bottom:0;width:min(330px,88vw);background:#fff8e8;color:#3a2410;
+ padding:18px;overflow:auto}
+#drawer h3{margin:16px 0 6px;font-size:15.5px}#drawer h3:first-child{margin-top:0}
+#drawer .x{float:right;background:none;border:0;font-size:20px;color:#8a6a4a;cursor:pointer}
+.kv{display:flex;justify-content:space-between;font-size:13.5px;padding:3px 0;border-bottom:1px dashed #e2d5ae}
+.chips{font-size:12px;color:#6b6350;line-height:2}
+.chips span{background:#fdf6e3;border:1.5px solid #cbbd93;border-radius:999px;padding:2px 8px;margin-right:5px;white-space:nowrap}
+.feed{font-size:13px;line-height:1.55}
+.feed div{padding:6px 0;border-bottom:1px dashed #e2d5ae}
+.feed .ev{color:#b03a2e;font-weight:600}.feed .flavor{color:#7a5c00}
+.feed small{color:#b3a67f;font-size:10.5px}
+.legend{font-size:12.5px;color:#6b6350;line-height:1.7}
+#pick{position:fixed;inset:0;z-index:38;pointer-events:none}
+#pick .sheet{position:absolute;left:0;right:0;bottom:0;pointer-events:auto;
+ background:linear-gradient(transparent,rgba(44,26,14,.94) 10%);padding:10px 12px calc(8px + env(safe-area-inset-bottom,0px))}
+#pick h1{margin:0;font-size:22px;letter-spacing:3px;text-shadow:2px 2px 0 rgba(0,0,0,.4)}
+#pick .sub{color:#ffe9c4;font-weight:700;margin:1px 0 4px;font-size:12.5px}
+.pick{display:flex;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;cursor:pointer;
+ background:#fff8e8;color:#3a2410;border:3px solid #5b3a22;border-radius:15px;padding:5px 12px;margin-top:6px;
+ box-shadow:0 5px 14px rgba(0,0,0,.4)}
+.pick:active{transform:scale(.985)}
+.pick .ava{font-size:26px}
+.pick b{font-size:16px}
+.pick .tag{display:inline-block;color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;margin-left:5px;vertical-align:2px}
+.pick .core{color:#8a7f63;font-size:12px}
+.pick p{margin:0;font-size:11.5px;color:#5c5546;line-height:1.35}
+#result{position:fixed;inset:0;z-index:46;background:rgba(20,12,6,.5);display:none;align-items:center;justify-content:center;padding:16px}
+#result.on{display:flex}
+#result .card{background:#fff8e8;color:#3a2410;border:3px solid #5b3a22;border-radius:20px;
+ box-shadow:0 12px 34px rgba(0,0,0,.55);padding:20px;width:min(340px,92vw);text-align:center}
+#result h2{margin:4px 0 12px}
+.bar-row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13.5px}
+.bar-row .nm{width:92px;flex:none;font-weight:700;text-align:left;white-space:nowrap}
+.bar{flex:1;height:16px;background:#eee3c8;border:2px solid #5b3a22;border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;transition:width 1s cubic-bezier(.2,.9,.3,1)}
+.bar-row .val{width:48px;text-align:right}
+#result button{font:inherit;font-weight:800;font-size:16px;padding:12px 26px;border:3px solid #5b3a22;
+ border-radius:14px;background:#ffd75e;color:#3a2410;cursor:pointer;margin-top:10px}
+.foot{padding:22px 16px 110px;text-align:center;background:#24402f;font-size:14px;line-height:1.7}
+.bldIn{transform-box:fill-box;transform-origin:50% 100%}
+@keyframes duang{0%{transform:scale(1,1)}25%{transform:scale(1.16,.76)}48%{transform:scale(.9,1.18)}68%{transform:scale(1.07,.91)}84%{transform:scale(.98,1.05)}100%{transform:scale(1,1)}}
+.bld.duang .bldIn{animation:duang .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes wavePulse{0%{opacity:.15}50%{opacity:1}100%{opacity:.15}}
+.wave{animation:wavePulse 1.4s ease-in-out infinite}.wave2{animation-delay:.45s}
+@keyframes flick{0%,100%{transform:scale(1,1)}30%{transform:scale(1.12,1.28)}60%{transform:scale(.92,1.1)}}
+.flame{transform-box:fill-box;transform-origin:50% 100%;animation:flick .8s ease-in-out infinite}
+.flame.flare{animation-duration:.26s}
+@keyframes smokeUp{0%{transform:translateY(0);opacity:.85}100%{transform:translateY(-46px);opacity:0}}
+.smoke{animation:smokeUp 2.2s ease-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.bob{animation:bob 1.8s ease-in-out infinite}
+@keyframes flagPop{0%{transform:scale(.3)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+.flagPop{transform-box:fill-box;transform-origin:50% 100%;animation:flagPop .45s cubic-bezier(.2,1.6,.4,1)}
+.floatTxt{position:fixed;z-index:60;font-weight:900;font-size:25px;color:#fff;pointer-events:none;
+ text-shadow:0 2px 0 rgba(44,26,14,.9),0 0 12px rgba(0,0,0,.35);transition:all .9s cubic-bezier(.2,.9,.3,1)}
+.coin{position:fixed;z-index:60;font-size:22px;pointer-events:none;transition:all .75s cubic-bezier(.5,-0.1,.7,1)}
+.particle{position:fixed;z-index:60;font-size:30px;pointer-events:none;transition:all .85s cubic-bezier(.2,.8,.4,1)}
+</style></head><body>
+<header id="top"></header>
+<main id="world"></main>
+<div class="foot">往下卷，天下就在脚下。<br>点建筑下令——花什么，得什么。</div>
+<div id="toast" class="hidden"></div>
+<div id="bottom"><div id="ticker">江湖暂时平静。</div><button id="endBtn">结束本月 ▶</button></div>
+<div id="panel"><button class="x" id="pClose">✕</button>
+<h3 id="pTitle"></h3><p id="pBody"></p><p class="deal" id="pDeal"></p>
+<div id="pBarWrap"><div id="pBar"></div></div><button class="go" id="pGo"></button></div>
+<div id="drawer"><div class="sheet" id="drawerSheet"></div></div>
+<div id="pick"></div>
+<div id="result"></div>
+<script src="engine.js"></script>
+<script>
+const E=window.Sancore, $=id=>document.getElementById(id);
+const fmt=n=>(Math.round(n*10)/10).toString();
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const COL={rprx:'#d63c2f',cat:'#e8912d',kt:'#3d9b4f',undecided:'#b8a888'};
+const CAPITAL_CONT={rprx:0,kt:1,cat:2};
+let st=null, disp=null, curKey=null, curBld=null, toastTimer=null, rollRaf=null;
+
+/* ---------- svg helpers ---------- */
+function tent(x,y,s,col,flag){return `<g transform="translate(${x},${y}) scale(${s})">
+<polygon points="-34,0 0,-52 34,0" fill="${col}"/><polygon points="-34,0 0,-52 0,0" fill="rgba(0,0,0,.18)"/>
+<polygon points="-10,0 0,-30 10,0" fill="#3a2410"/>
+${flag?`<line x1="0" y1="-52" x2="0" y2="-86" stroke="#5b3a22" stroke-width="4"/>
+<polygon points="0,-86 30,-78 0,-68" fill="${col}"/>`:''}</g>`}
+function house(x,y,s,roof){return `<g transform="translate(${x},${y}) scale(${s})">
+<rect x="-30" y="-38" width="60" height="38" fill="#f3e2c2"/><polygon points="-38,-38 0,-66 38,-38" fill="${roof}"/>
+<rect x="-8" y="-24" width="16" height="24" fill="#5b3a22"/><rect x="-24" y="-30" width="12" height="12" fill="#ffe9a8"/>
+<rect x="13" y="-30" width="12" height="12" fill="#ffe9a8"/></g>`}
+function tree(x,y,s,col='#2f7d3c'){return `<g transform="translate(${x},${y}) scale(${s})">
+<rect x="-4" y="-26" width="8" height="26" fill="#5b3a22"/>
+<circle cx="0" cy="-46" r="24" fill="${col}"/><circle cx="-18" cy="-32" r="16" fill="${col}"/>
+<circle cx="18" cy="-32" r="16" fill="${col}"/></g>`}
+function crate(x,y,s,red){return `<g transform="translate(${x},${y}) scale(${s})">
+<rect x="-20" y="-34" width="40" height="34" fill="${red?'#c0392b':'#b07a3f'}" stroke="#5b3a22" stroke-width="3"/>
+<path d="M-20,-34 L20,0 M20,-34 L-20,0" stroke="#5b3a22" stroke-width="3"/></g>`}
+function road(pts){return `<path d="${pts}" fill="none" stroke="#d9b87c" stroke-width="20" stroke-linecap="round" opacity=".85"/>
+<path d="${pts}" fill="none" stroke="#a9834f" stroke-width="3" stroke-dasharray="12 14" stroke-linecap="round"/>`}
+// support made visible: 12 flags per continent, coloured by current shares
+function flagsRow(x,y){
+  const tot=E.FIDS.reduce((s,id)=>s+Math.max(0,st.factions[id].support),0)+Math.max(0,st.undecided)||1;
+  const counts={}; let used=0;
+  for(const id of [...E.FIDS,'undecided']){
+    const v=id==='undecided'?st.undecided:st.factions[id].support;
+    counts[id]=Math.round(Math.max(0,v)/tot*12); used+=counts[id];
+  }
+  counts.undecided=Math.max(0,counts.undecided+(12-used));
+  let o='',i=0;
+  for(const id of [...E.FIDS,'undecided']) for(let j=0;j<counts[id];j++,i++)
+    o+=`<g class="flagPop" style="animation-delay:${i*35}ms" transform="translate(${x+i*44},${y})">
+<line x1="0" y1="0" x2="0" y2="-46" stroke="#5b3a22" stroke-width="4"/>
+<polygon points="0,-46 27,-38 0,-30" fill="${COL[id]}"/></g>`;
+  return o;
+}
+function capital(id,x,y){
+  const f=st.factions[id], c=E.CFG.factions[id];
+  const s=0.8+Math.max(0,f.support)/58;
+  const col=f.out?'#8a7f6a':COL[id];
+  return `<g>${id===st.player?`<circle cx="${x}" cy="${y-34*s}" r="${62*s}" fill="none" stroke="#ffd75e" stroke-width="5" stroke-dasharray="10 8"/>`:''}
+${tent(x,y,s,col,1)}
+<text x="${x}" y="${y-92*s}" text-anchor="middle" font-size="32">${f.out?'💀':c.emoji}</text>
+<text x="${x}" y="${y+30}" text-anchor="middle" font-size="18" font-weight="900" fill="#fff"
+ style="paint-order:stroke;stroke:rgba(44,26,14,.85);stroke-width:5px">${c.name} 首都${id===st.player?' · 你':''}</text></g>`;
+}
+function bld(bldId,key,x,y,label,inner,big){return `<g class="bld" data-bld="${bldId}" data-act="${key}" transform="translate(${x},${y})"><g class="bldIn">${inner}</g>
+<text class="tag${big?' tagBig':''}" x="0" y="34" text-anchor="middle">${label}</text></g>`}
+function scene(bg,inner){return `<svg viewBox="0 0 780 1040" role="img">${bg}${inner}</svg>`}
+
+function continents(){
+  const me=st.factions[st.player];
+  const burden=Math.round(E.burden(st,me));
+  const crates=Math.min(10,Math.max(1,Math.round(burden/5)));
+  const red=burden>30;
+  const hasShield=me.items.some(i=>i.type==='feature');
+  const identified=me.items.some(i=>i.type==='protocol'&&i.identified);
+  const plats=me.items.filter(i=>i.type==='platform').map(i=>i.name);
+  const S=[];
+  // 1 极客火山
+  S.push({t:'🌋 极客火山',d:'实验室与熔炉 · RPRX 首都',svg:scene(
+  `<rect width="780" height="1040" fill="#f7c873"/><circle cx="660" cy="110" r="56" fill="#ffdf6b"/>
+  <ellipse cx="150" cy="105" rx="95" ry="30" fill="#fff" opacity=".85"/>
+  <polygon points="60,640 390,120 720,640" fill="#7a4a3a"/><polygon points="60,640 390,120 390,640" fill="#8f5a44"/>
+  <polygon points="330,210 390,120 450,210 420,240 390,215 360,242" fill="#e8e0d0"/>
+  <path d="M390,215 q-14,120 10,210 q20,80 -6,215" fill="none" stroke="#ff6a2a" stroke-width="26" stroke-linecap="round"/>
+  <path d="M390,215 q-14,120 10,210" fill="none" stroke="#ffc93c" stroke-width="10" stroke-linecap="round"/>
+  <rect y="620" width="780" height="420" fill="#5d8a4a"/><ellipse cx="390" cy="640" rx="430" ry="46" fill="#6fa055"/>`,
+  road('M390,1040 C360,900 430,800 390,680')+
+  tree(80,780,1.2)+tree(700,800,1.35)+tree(660,950,1.05)+
+  capital('rprx',150,715)+flagsRow(150,1018)+
+  bld('lab','selfdev',275,890,'实验室 · 自研',`<rect x="-72" y="-120" width="144" height="120" fill="#e8ddc8"/>
+  <polygon points="-84,-120 0,-178 84,-120" fill="#d63c2f"/><rect x="38" y="-196" width="26" height="66" fill="#8a8a8a"/>
+  <circle class="smoke" cx="51" cy="-212" r="16" fill="#fff"/><circle class="smoke" style="animation-delay:1.1s" cx="66" cy="-238" r="21" fill="#fff"/>
+  <rect x="-20" y="-66" width="40" height="66" fill="#5b3a22"/>
+  <path d="M-52,-92 h34 M18,-92 h34" stroke="#3a6ea5" stroke-width="16"/>
+  <text x="0" y="-132" text-anchor="middle" font-size="36">🧪</text>
+  ${identified?'<text x="-58" y="-196" font-size="34">💨</text>':''}`)+
+  bld('shield','feature',560,895,'熔炉盾墙 · 抗封锁',`<rect x="-66" y="-104" width="132" height="104" fill="#6b4a3a"/>
+  <polygon points="-76,-104 0,-150 76,-104" fill="#3f2a20"/>
+  <path d="M-30,0 v-52 a30,30 0 0 1 60,0 v52 z" fill="#ff8a2a"/>
+  <path d="M-16,0 v-38 a16,16 0 0 1 32,0 v38 z" fill="#ffd75e"/>
+  <text x="0" y="-112" text-anchor="middle" font-size="40" opacity="${hasShield?1:.45}">🛡️</text>`))});
+  // 2 手机平原
+  S.push({t:'📱 手机平原 · 用户城',d:'小白之地 · KT 首都',svg:scene(
+  `<rect width="780" height="1040" fill="#a8dcf0"/><circle cx="110" cy="100" r="50" fill="#ffdf6b"/>
+  <ellipse cx="560" cy="110" rx="110" ry="34" fill="#fff"/><ellipse cx="240" cy="170" rx="90" ry="28" fill="#fff"/>
+  <path d="M0,430 Q200,340 420,420 T780,400 V1040 H0 Z" fill="#79b657"/>
+  <path d="M0,620 Q260,540 520,610 T780,590 V1040 H0 Z" fill="#5d9c46"/>`,
+  road('M60,1040 C220,880 180,760 390,640 C560,545 620,470 700,380')+
+  house(120,560,1.1,'#d63c2f')+house(250,520,.95,'#e8912d')+house(640,540,1.05,'#3d9b4f')+
+  house(520,600,.85,'#7a5fd0')+tree(70,720,1.3)+tree(720,730,1.15)+
+  capital('kt',655,890)+flagsRow(90,1018)+
+  bld('tower','ads',215,905,'广播塔 · 广告',`<path d="M-46,0 L0,-240 L46,0 M-32,-80 H32 M-20,-160 H20" stroke="#5b3a22" stroke-width="10" fill="none"/>
+  <polygon points="-24,-240 24,-240 10,-196 -10,-196" fill="#d63c2f"/>
+  <path class="wave" d="M40,-252 a52,52 0 0 1 0,64" stroke="#d63c2f" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <path class="wave wave2" d="M64,-274 a86,86 0 0 1 0,108" stroke="#d63c2f" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <text x="0" y="-258" text-anchor="middle" font-size="36">📣</text>`)+
+  bld('dip','compat',455,910,'外交帐篷 · 兼容',tent(0,0,1.95,'#f3e2c2',0)+
+  `<polygon points="-66,0 0,-102 66,0" fill="#e8912d" opacity=".92"/>
+  <text x="0" y="-112" text-anchor="middle" font-size="38">🤝</text>`))});
+  // 3 机场港 — sky filled, camel ashore, dock label big
+  S.push({t:'✈️ 机场港',d:'码头与商队 · 猫は世界 首都',svg:scene(
+  `<rect width="780" height="1040" fill="#ffd9a0"/><circle cx="680" cy="105" r="52" fill="#ffb84d"/>
+  <ellipse cx="170" cy="95" rx="105" ry="32" fill="#fff" opacity=".9"/>
+  <ellipse cx="430" cy="165" rx="80" ry="25" fill="#fff" opacity=".8"/>
+  <path d="M60,250 q16,-14 32,0 q16,-14 32,0 M150,300 q13,-11 26,0 q13,-11 26,0" stroke="#8a5a33" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <g transform="translate(560,215) rotate(-8)"><path d="M-120,26 Q-40,10 60,4" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" opacity=".75"/>
+  <text x="0" y="18" font-size="72">✈️</text></g>
+  <polygon points="0,470 120,380 240,470" fill="#d9b87c" opacity=".65"/>
+  <polygon points="560,470 680,375 780,460 780,470" fill="#d9b87c" opacity=".65"/>
+  <rect y="560" width="780" height="480" fill="#3a8fb7"/>
+  <path d="M0,560 Q130,530 260,560 T520,560 T780,560 V1040 H0Z" fill="#4aa3c7"/>
+  <path d="M0,465 Q260,415 520,460 T780,450 V585 H0Z" fill="#e8cf9a"/>
+  <rect x="468" y="512" width="290" height="26" rx="8" fill="#6b5a4a"/>
+  <path d="M490,525 h44 M560,525 h44 M630,525 h44 M700,525 h40" stroke="#fff" stroke-width="6" stroke-linecap="round"/>`,
+  `<path d="M40,720 q40,-22 80,0 M300,850 q40,-22 80,0 M560,760 q40,-22 80,0 M160,955 q40,-22 80,0" stroke="#dff4ff" stroke-width="8" fill="none" stroke-linecap="round"/>`+
+  house(105,505,1,'#3a8fb7')+tree(225,515,1)+crate(700,560,.9)+crate(655,565,.75)+
+  `<g transform="translate(720,470)"><rect x="-13" y="-95" width="26" height="95" fill="#e8ddc8"/>
+  <path d="M-13,-95 h26 l-4,26 h-18Z M-11,-48 h22 l-3,24 h-16Z" fill="#d63c2f"/>
+  <rect x="-17" y="-112" width="34" height="18" fill="#3a2410"/><circle cx="0" cy="-103" r="7" fill="#ffd75e"/></g>`+
+  capital('cat',385,535)+
+  `<g transform="translate(585,478)"><ellipse cx="0" cy="0" rx="52" ry="30" fill="#c98d4b"/>
+  <circle cx="-18" cy="-30" r="20" fill="#c98d4b"/><circle cx="22" cy="-30" r="20" fill="#c98d4b"/>
+  <path d="M46,-14 q34,-30 26,-58" stroke="#c98d4b" stroke-width="15" fill="none" stroke-linecap="round"/>
+  <circle cx="76" cy="-76" r="15" fill="#c98d4b"/>
+  <path d="M-34,24 v40 M30,24 v40" stroke="#a8743a" stroke-width="12" stroke-linecap="round"/>
+  ${crate(-8,-52,.8)}</g>
+  <text x="585" y="432" text-anchor="middle" font-size="17" font-weight="800" fill="#fff"
+   style="paint-order:stroke;stroke:rgba(44,26,14,.85);stroke-width:5px">商队上岸了</text>`+
+  bld('port','platform',300,775,'⚓ 码头 · 登陆平台',`<rect x="-165" y="-18" width="330" height="24" fill="#8a5a33"/>
+  <path d="M-140,6 v48 M-55,6 v48 M45,6 v48 M135,6 v48" stroke="#5b3a22" stroke-width="13"/>
+  <g transform="translate(100,-8)"><path d="M-82,0 L82,0 L54,46 L-54,46Z" fill="#a33b2e"/>
+  <line x1="0" y1="0" x2="0" y2="-135" stroke="#5b3a22" stroke-width="7"/>
+  <polygon points="4,-133 4,-14 78,-14" fill="#fff8e8"/><polygon points="-4,-118 -4,-14 -62,-14" fill="#ffd75e"/>
+  <polygon points="0,-135 36,-126 0,-116" fill="${COL[st.player]}"/></g>
+  ${plats.slice(0,5).map((p,i)=>`<g transform="translate(${-150+i*62},-58)"><rect x="-29" y="-17" width="58" height="30" rx="8" fill="#fff8e8" stroke="#5b3a22" stroke-width="3"/>
+  <text x="0" y="5" text-anchor="middle" font-size="17" font-weight="800" fill="#3a2410">${esc(p)}</text></g>`).join('')}`,1)+
+  flagsRow(120,1018))});
+  // 4 机房大陆 — warehouse + real cleaning-yard building
+  let crateStack='';
+  for(let i=0;i<crates;i++){
+    const cx=i%2? -150:150, cy=-Math.floor(i/2)*40;
+    crateStack+=crate(cx,cy,1.05,red&&i>=crates-3);
+  }
+  S.push({t:'🖥️ 机房大陆',d:'服务器塔林 · 仓库与清理场',svg:scene(
+  `<rect width="780" height="1040" fill="#c9d8e8"/><circle cx="120" cy="100" r="46" fill="#fff3b0"/>
+  <ellipse cx="560" cy="105" rx="100" ry="30" fill="#fff" opacity=".85"/>
+  <polygon points="0,520 180,300 360,520" fill="#8fa5b8"/><polygon points="300,520 520,260 740,520" fill="#7d95ab"/>
+  <rect y="500" width="780" height="540" fill="#6b7f6a"/><ellipse cx="390" cy="525" rx="440" ry="40" fill="#7d9478"/>`,
+  road('M390,1040 C340,900 450,800 390,660')+
+  [105,205,575,675].map((x,i)=>`<g transform="translate(${x},${615+(i%2)*60})">
+  <rect x="-34" y="-190" width="68" height="190" fill="#33414f"/><rect x="-34" y="-190" width="68" height="20" fill="#22303c"/>
+  ${[0,1,2,3,4].map(j=>`<rect x="-24" y="${-158+j*32}" width="48" height="18" fill="#46586a"/>
+  <circle cx="14" cy="${-149+j*32}" r="5" fill="${j%2?'#7be382':'#ffd75e'}"/>`).join('')}</g>`).join('')+
+  tree(60,895,1.05,'#3c6e57')+tree(725,905,1.1,'#3c6e57')+flagsRow(150,1018)+
+  bld('ware','refactor',265,925,'仓库 · 负担箱子堆',
+  `<rect x="-95" y="-125" width="190" height="125" fill="#c8b088"/>
+  <polygon points="-110,-125 0,-192 110,-125" fill="#7a4a2e"/>
+  <rect x="-36" y="-82" width="72" height="82" fill="#5b3a22"/>
+  <path d="M-36,-82 L36,0 M36,-82 L-36,0" stroke="#3a2410" stroke-width="5"/>
+  <text x="0" y="-140" text-anchor="middle" font-size="21" font-weight="900" fill="#fff"
+   style="paint-order:stroke;stroke:rgba(44,26,14,.85);stroke-width:5px">负担 ${burden}</text>`+crateStack)+
+  bld('clean','refactor',585,925,'清理场 · 重构',
+  `<rect x="-88" y="-105" width="176" height="105" fill="#a8c8a0"/>
+  <polygon points="-100,-105 0,-162 100,-105" fill="#3c6e57"/>
+  <rect x="-62" y="-78" width="124" height="78" fill="#5b4632"/>
+  <rect x="-62" y="-78" width="124" height="14" fill="#ffd75e"/>
+  <text x="-28" y="-16" font-size="52">🧹</text>
+  ${crate(48,-6,.8)}${crate(82,-4,.65)}
+  <text x="0" y="-118" text-anchor="middle" font-size="30">✨</text>`))});
+  // 5 路由高原 — big cut camp + campfire
+  const flameS=0.75+Math.max(0,me.energy)/160;
+  S.push({t:'📶 路由高原',d:'石碑与篝火 · 休整之地',svg:scene(
+  `<rect width="780" height="1040" fill="#f2b8c6"/><circle cx="390" cy="150" r="62" fill="#ffdf8a"/>
+  <ellipse cx="140" cy="110" rx="85" ry="26" fill="#fff" opacity=".8"/>
+  <polygon points="0,560 220,330 440,560" fill="#9a7ba8"/><polygon points="330,560 560,300 780,560" fill="#86699a"/>
+  <path d="M0,540 Q260,480 520,535 T780,525 V1040 H0Z" fill="#7fae5c"/>`,
+  road('M80,1040 C240,900 520,860 660,700')+
+  tree(90,730,1.2)+tree(700,780,1.1)+
+  `<g transform="translate(615,615)"><rect x="-42" y="-150" width="84" height="150" rx="14" fill="#5a6b7a"/>
+  <path d="M-24,-112 a34,34 0 0 1 48,0 M-36,-136 a52,52 0 0 1 72,0" stroke="#7be382" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <circle cx="0" cy="-88" r="9" fill="#7be382"/><rect x="-26" y="-58" width="52" height="14" fill="#33414f"/></g>
+  <text x="615" y="655" text-anchor="middle" font-size="19" font-weight="800" fill="#fff"
+   style="paint-order:stroke;stroke:rgba(44,26,14,.85);stroke-width:5px">路由器石碑</text>`+
+  flagsRow(150,1018)+
+  bld('cut','cut',225,930,'拆旧帐篷 · 砍协议',
+  tent(-30,0,2.1,'#b8a888',0)+
+  `<path d="M-95,-95 l36,30 M-59,-95 l-36,30" stroke="#8a4a3a" stroke-width="7" stroke-linecap="round"/>
+  <g transform="translate(72,-6)"><rect x="-30" y="-34" width="60" height="34" rx="6" fill="#8a5a33"/>
+  <ellipse cx="0" cy="-34" rx="30" ry="9" fill="#d9b87c"/>
+  <text x="6" y="-62" font-size="56" transform="rotate(24 6 -62)">🪓</text></g>
+  ${crate(-118,-2,.7)}`)+
+  bld('fire','rest',520,935,'篝火 · 休整',
+  `<path d="M-62,0 L62,-17 M-62,-17 L62,0" stroke="#5b3a22" stroke-width="16" stroke-linecap="round"/>
+  <g transform="scale(${flameS})"><path class="flame" d="M0,-132 C38,-80 32,-35 0,-14 C-32,-35 -38,-80 0,-132Z" fill="#ff7a2a"/>
+  <path d="M0,-90 C21,-57 17,-30 0,-18 C-17,-30 -21,-57 0,-90Z" fill="#ffd75e"/></g>
+  <circle cx="-48" cy="-72" r="6" fill="#ffb84d"/><circle cx="44" cy="-100" r="5" fill="#ffb84d"/>
+  <text x="0" y="-158" text-anchor="middle" font-size="20" font-weight="900" fill="#fff"
+   style="paint-order:stroke;stroke:rgba(44,26,14,.85);stroke-width:5px">精力 ${Math.max(0,Math.round(me.energy))}</text>`))});
+  return S;
+}
+function renderWorld(){
+  $('world').innerHTML=continents().map(s=>
+  `<section class="cont">${s.svg}<div class="plate"><h2>${s.t}</h2><p>${s.d}</p></div></section>`).join('');
+}
+
+/* ---------- top bar with rolling numbers ---------- */
+function targets(){
+  const f=st.factions[st.player];
+  return {funds:f.funds, ap:f.ap, sup:Object.fromEntries(E.FIDS.map(id=>[id,st.factions[id].support])),
+    und:st.undecided};
+}
+function paintTop(){
+  const f=st.factions[st.player], fc=E.CFG.factions[st.player];
+  const tot=E.FIDS.reduce((s,id)=>s+Math.max(0,disp.sup[id]),0)+Math.max(0,disp.und)||1;
+  const seg=id=>`<i style="width:${Math.max(0,id==='undecided'?disp.und:disp.sup[id])/tot*100}%;background:${COL[id]}"></i>`;
+  const lab=id=>{const c=E.CFG.factions[id];
+    return `<span class="${id===st.player?'me':''}">${c.emoji} ${id===st.player?'你 ':''}${c.name} ${fmt(disp.sup[id])}%</span>`;};
+  $('top').innerHTML=`<div class="row"><b>🏕️ 三核演义</b>
+  <span class="pill">第 ${Math.min(st.month,12)} / 12 月</span>
+  <span class="pill" id="apPill">⚡ AP ${Math.round(disp.ap)}</span>
+  <span class="pill" id="fundPill">💰 <span id="fundN">${Math.round(disp.funds)}</span></span>
+  ${f.skipNext?'<span class="pill">🍵 停更</span>':''}
+  <button id="drawerBtn">📜 江湖</button></div>
+  <div id="supLabels">${E.FIDS.map(lab).join('')}<span>观望 ${fmt(disp.und)}%</span></div>
+  <div id="supBar">${E.FIDS.map(seg).join('')}${seg('undecided')}</div>`;
+  $('drawerBtn').onclick=openDrawer;
+}
+function rollTop(dur=850){
+  const to=targets(), from=JSON.parse(JSON.stringify(disp)), t0=performance.now();
+  cancelAnimationFrame(rollRaf);
+  (function frame(t){
+    const p=Math.max(0,Math.min(1,(t-t0)/dur));
+    const e=p<.45?2.2*p*p:1-Math.pow(-2*p+2,2)/2; // fast drain, then settle
+    disp.funds=from.funds+(to.funds-from.funds)*e;
+    disp.ap=from.ap+(to.ap-from.ap)*e;
+    disp.und=from.und+(to.und-from.und)*e;
+    for(const id of E.FIDS) disp.sup[id]=from.sup[id]+(to.sup[id]-from.sup[id])*e;
+    paintTop();
+    if(p<1) rollRaf=requestAnimationFrame(frame);
+  })(t0);
+}
+function renderTicker(){
+  const x=st.feed[0];
+  $('ticker').innerHTML=x?`<b>江湖快讯</b> 【${x.month}月】${esc(x.text)}${x.kind==='flavor'?' <small>改编自公开 issue</small>':''}`:'江湖暂时平静。';
+}
+
+/* ---------- fx ---------- */
+function center(el){const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}
+function floatTxt(el,txt,col='#ffd75e',dy=0){if(!el)return;const c=center(el);const d=document.createElement('div');
+ d.className='floatTxt';d.textContent=txt;d.style.color=col;
+ d.style.left=(c.x-46)+'px';d.style.top=(c.y-34+dy)+'px';document.body.appendChild(d);
+ requestAnimationFrame(()=>{d.style.transform='translateY(-92px) scale(1.22)';d.style.opacity='0';});
+ setTimeout(()=>d.remove(),950);}
+function particles(el,emo,n,spread=150){if(!el)return;const c=center(el);
+ for(let i=0;i<n;i++){const d=document.createElement('div');d.className='particle';d.textContent=emo;
+  d.style.left=c.x+'px';d.style.top=c.y+'px';document.body.appendChild(d);
+  const dx=(Math.random()-.5)*2*spread,dy=-60-Math.random()*140;
+  requestAnimationFrame(()=>{d.style.transform=`translate(${dx}px,${dy}px) rotate(${(Math.random()-.5)*170}deg) scale(.35)`;
+   d.style.opacity='0';});setTimeout(()=>d.remove(),900);}}
+function coinsTo(el,n=11){const pill=$('fundPill');if(!pill||!el)return;
+ const a=center(pill),b=center(el);
+ for(let i=0;i<n;i++){const d=document.createElement('div');d.className='coin';d.textContent='🪙';
+  d.style.left=a.x+'px';d.style.top=a.y+'px';document.body.appendChild(d);
+  setTimeout(()=>{d.style.transform=`translate(${b.x-a.x+(Math.random()-.5)*80}px,${b.y-a.y+(Math.random()-.5)*56}px) scale(.5)`;
+   d.style.opacity='0';},i*50);setTimeout(()=>d.remove(),900+i*50);}}
+function duang(el){if(!el)return;el.classList.remove('duang');void el.getBoundingClientRect();el.classList.add('duang');}
+function toast(text,flavor){
+  closePanel(); // event banner shows with the building panel cleanly tucked away
+  const t=$('toast');
+  t.innerHTML=esc(text)+(flavor?'<small>改编自公开 issue</small>':'');
+  t.classList.remove('hidden');document.body.classList.add('toastOn');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.classList.add('hidden');document.body.classList.remove('toastOn');},4600);
+}
+
+/* ---------- building panel ---------- */
+const BLD_INFO={
+ selfdev:['🧪 部落实验室 · 自研新协议','在熔炉里锻新协议，首发声量最大。仓库从此多一份维护。'],
+ feature:['🛡️ 熔炉盾墙 · 抗封锁功能','铸 Reality 盾。防火墙升级时，有盾的部落稳坐钓鱼台。'],
+ compat:['⛺ 外交帐篷 · 兼容对手协议','喝茶谈兼容，对手的协议也能在自家跑，迁移用户接得住。'],
+ ads:['📡 广播塔 · 打广告','塔顶大喇叭喊遍平原。喊得越多，耳朵越起茧。'],
+ platform:['⚓ 码头 · 登陆新平台','商队装船出发，去新平台插旗，覆盖更多人。'],
+ refactor:['📦 仓库与清理场 · 重构','把负担箱子清出去。没有即时声量，但仓库清爽了。'],
+ cut:['🪓 拆旧帐篷 · 砍老协议','拆掉最老的那顶帐篷，负担大降，老用户会嘀咕一阵。'],
+ rest:['🔥 篝火 · 休整','围着火堆烤串回血，这个月什么都不干。'],
+};
+function gainOf(key){
+  const m=E.CFG.factions[st.player].mods, f=st.factions[st.player];
+  if(key==='selfdev')return E.CFG.actions.selfdev.gain+(m.selfdevGain||0);
+  if(key==='compat')return E.CFG.actions.compat.gain;
+  if(key==='feature')return E.CFG.actions.feature.gain+(m.featureGain||0);
+  if(key==='platform')return E.CFG.actions.platform.gain+(m.platformGain||0);
+  if(key==='ads')return E.CFG.actions.ads.gain*(m.adsMul||1)/(1+f.adsUsed*E.CFG.actions.ads.diminish);
+  return 0;
+}
+function dealText(key){
+  const c=E.actionCost(st,st.factions[st.player],key);
+  const cost=key==='ads'?'花 30 💰':key==='rest'?'花整个月':`花 ${c.ap} ⚡`;
+  const get=key==='refactor'?'仓库负担 -8'
+    :key==='cut'?'负担大降，支持 -2%'
+    :key==='rest'?'精力 +30'
+    :`支持约 +${fmt(gainOf(key))}%`;
+  const extra=['selfdev','feature','platform','compat'].includes(key)?'，仓库多一箱':'';
+  return `${cost} → ${get}${extra}`;
+}
+function cantReason(key){
+  const f=st.factions[st.player];
+  if(st.over)return '本局已结束';
+  if(f.out)return '部落已出局';
+  if(f.skipNext)return '本月停更，动不了';
+  if(f.rested)return '已在篝火边躺平';
+  if(key==='rest'&&f.acted.length)return '休整要整月，月初再来';
+  if(key==='cut'&&!f.items.some(i=>i.type==='protocol'))return '没有老协议可砍了';
+  const c=E.actionCost(st,f,key);
+  if(c.funds>f.funds)return '资金不够';
+  if(c.ap>f.ap)return '行动力不够，结束本月吧';
+  return '';
+}
+function openPanel(bldId,key,el){
+  curBld=bldId;curKey=key;duang(el);
+  const [title,desc]=BLD_INFO[key];
+  $('pTitle').textContent=title;
+  $('pBody').textContent=desc;
+  refreshPanel();
+  const bar=$('pBar');bar.style.transition='none';bar.style.width='100%';
+  $('panel').classList.add('on');
+}
+function refreshPanel(){
+  const why=cantReason(curKey);
+  $('pDeal').textContent=dealText(curKey)+(why?`（${why}）`:'');
+  const go=$('pGo');
+  const c=E.actionCost(st,st.factions[st.player],curKey);
+  go.textContent=why?why:curKey==='ads'?'打广告（30💰）':curKey==='rest'?'躺平休整（整月）':
+    `${{selfdev:'自研',feature:'铸盾',compat:'谈兼容',platform:'出发登陆',refactor:'清理家底',cut:'拆帐篷'}[curKey]}（${c.ap}⚡）`;
+  go.disabled=!!why;
+}
+function closePanel(){$('panel').classList.remove('on');curKey=null;curBld=null;}
+$('pClose').onclick=closePanel;
+$('pGo').onclick=()=>{
+  if(!curKey)return;
+  const key=curKey,bldId=curBld;
+  const before=st.factions[st.player].support;
+  const res=E.act(st,st.player,key);
+  if(!res.ok){refreshPanel();return;}
+  renderWorld(); // flags / crates / capital sizes move with state
+  const el=document.querySelector(`[data-bld="${bldId}"]`);
+  duang(el);
+  const bar=$('pBar');bar.style.transition='none';bar.style.width='100%';
+  requestAnimationFrame(()=>{bar.style.transition='width .85s cubic-bezier(.6,0,.3,1)';bar.style.width='8%';});
+  if(key==='ads'){coinsTo(el);floatTxt(el,'-30 💰','#ffd75e');}
+  else if(key!=='rest'){const c=E.actionCost(st,st.factions[st.player],key);
+    floatTxt(el,`-${c.ap} ⚡`,'#aee3ff');}
+  const dSup=st.factions[st.player].support-before;
+  if(Math.abs(dSup)>=0.05)
+    setTimeout(()=>floatTxt(el,(dSup>0?'+':'')+fmt(dSup)+'% 支持',dSup>0?'#7be382':'#ff9a8a',-46),180);
+  if(key==='refactor'){particles(el,'📦',9);particles(el,'✨',7,115);
+    setTimeout(()=>floatTxt(el,'负担 -8','#7be382',-46),180);}
+  if(key==='cut'){particles(el,'💨',11,150);particles(el,'🪵',5,110);}
+  if(key==='platform'){particles(el,'🚩',8,130);}
+  if(key==='selfdev')particles(el,'🧪',6,115);
+  if(key==='feature')particles(el,'🛡️',6,115);
+  if(key==='compat')particles(el,'🤝',5,105);
+  if(key==='ads')particles(el,'📣',5,125);
+  if(key==='rest'){const fl=el&&el.querySelector('.flame');if(fl)fl.classList.add('flare');
+    particles(el,'🔥',9,95);floatTxt(el,'精力 +30','#ffb84d',-46);}
+  rollTop();renderTicker();
+  $('pBody').textContent=res.log[0]||'';
+  refreshPanel();
+  $('endBtn').disabled=st.over;
+};
+$('world').addEventListener('click',e=>{
+  const el=e.target.closest('.bld');
+  if(el&&st&&!$('pick').firstChild)openPanel(el.dataset.bld,el.dataset.act,el);
+});
+
+/* ---------- drawer ---------- */
+function openDrawer(){
+  const f=st.factions[st.player],fc=E.CFG.factions[st.player];
+  const byType=t=>f.items.filter(i=>i.type===t);
+  const rows=['protocol','feature','platform','compat'].map(t=>{
+    const items=byType(t);if(!items.length)return'';
+    return `<div class="kv"><span>${{protocol:'🧪 协议',feature:'🛡️ 功能',platform:'📱 平台',compat:'🧩 兼容层'}[t]} × ${items.length}</span><span>负担 +${items.length*E.CFG.burden[t]}</span></div>`;
+  }).join('');
+  $('drawerSheet').innerHTML=`<button class="x" onclick="document.getElementById('drawer').classList.remove('on')">✕</button>
+  <h3>${fc.emoji} ${fc.name} · 账本</h3>
+  <div class="kv"><span>支持率</span><b>${fmt(f.support)}%</b></div>
+  <div class="kv"><span>行动力 / 资金</span><b>⚡${f.ap} · 💰${Math.floor(f.funds)}</b></div>
+  <div class="kv"><span>精力</span><b>${Math.max(0,Math.round(f.energy))} / 100${f.burnouts?' · 过劳 '+f.burnouts+' 次':''}</b></div>
+  <div class="kv"><span>仓库负担（取整）</span><b>${Math.round(E.burden(st,f))}</b></div>${rows}
+  <div class="legend">负担越重，仓库越容易出事，bug、精力、行动力都会被它拖累。机房大陆仓库旁的箱子就是负担，箱子越多、颜色越红，越该去清理场收拾家底了。</div>
+  <h3>家底清单</h3><div class="chips">${f.items.map(i=>`<span>${i.type==='protocol'?'🧪':i.type==='feature'?'🛡️':i.type==='platform'?'📱':'🧩'} ${esc(i.name)}${i.identified?'（已识别）':i.type==='protocol'?' · '+i.age+'月':''}</span>`).join('')||'空空如也'}</div>
+  <h3>江湖快讯</h3><div class="feed">${st.feed.slice(0,16).map(x=>
+   `<div class="${x.kind==='event'?'ev':x.kind==='flavor'?'flavor':''}">【${x.month}月】${esc(x.text)}${x.kind==='flavor'?' <small>改编自公开 issue</small>':''}</div>`).join('')||'<div>江湖暂时平静。</div>'}</div>
+  <h3>世界图例</h3><div class="legend">每块大陆一排旗帜，三色占比就是三家支持率，灰旗是观望用户；首都帐篷越大，支持越高，金圈是你。点建筑下令：实验室自研、熔炉盾墙抗封锁、外交帐篷兼容、广播塔广告、码头登陆、仓库/清理场重构、拆旧帐篷砍协议、篝火休整。</div>`;
+  $('drawer').classList.add('on');
+}
+$('drawer').addEventListener('click',e=>{if(e.target.id==='drawer')$('drawer').classList.remove('on');});
+$('ticker').onclick=openDrawer;
+
+/* ---------- month / result / pick ---------- */
+$('endBtn').onclick=()=>{
+  if(!st||st.over)return;
+  closePanel();
+  const feedBefore=st.feed.length;
+  E.endMonth(st);
+  renderWorld();rollTop();renderTicker();
+  const fresh=st.feed.slice(0,Math.max(0,st.feed.length-feedBefore));
+  const ev=fresh.find(x=>x.kind==='event')||fresh.find(x=>x.kind==='flavor');
+  if(ev)toast(ev.text,ev.kind==='flavor');
+  $('endBtn').disabled=st.over;
+  if(st.over)setTimeout(showResult,ev?1400:500);
+};
+function showResult(){
+  const w=st.winner,wc=w?E.CFG.factions[w]:null,pf=st.factions[st.player];
+  const rows=E.FIDS.map(id=>[id,st.factions[id].support]).sort((a,b)=>b[1]-a[1])
+    .map(([id,s])=>`<div class="bar-row"><span class="nm">${E.CFG.factions[id].emoji} ${E.CFG.factions[id].name}</span>
+      <span class="bar"><i style="width:${Math.max(0,s)}%;background:${COL[id]}"></i></span>
+      <span class="val">${fmt(s)}%</span></div>`).join('');
+  const endCopy=pf.out&&pf.support<5?'你的支持率跌破 5%，江湖除名。'
+    :pf.out?'你过劳三次，江湖除名。'
+    :'十二个月结束，支持率最高者胜。旗帜即战报。';
+  $('result').innerHTML=`<div class="card"><div style="font-size:44px">${wc?wc.emoji:'🤷'}</div>
+   <h2>${w===st.player?'你拿下江湖！':wc?wc.name+' 拿下江湖':'无人胜出'}</h2>${rows}
+   <p style="color:#6b6350;font-size:13px">${endCopy}</p>
+   <button onclick="location.reload()">再来一局</button></div>`;
+  $('result').classList.add('on');
+  if(w===st.player)particles($('result').firstChild,'🎉',14,220);
+}
+function start(pid,seed,noScroll){
+  st=E.newGame(pid,seed||Date.now()%100000000);
+  disp=targets();
+  $('pick').innerHTML='';$('result').classList.remove('on');
+  $('bottom').style.visibility='';
+  closePanel();paintTop();renderWorld();renderTicker();
+  $('endBtn').disabled=false;
+  const cont=document.querySelectorAll('.cont')[CAPITAL_CONT[pid]];
+  if(cont&&!noScroll)cont.scrollIntoView();
+}
+function renderPick(){
+  st=E.newGame('rprx',42);disp=targets();
+  paintTop();renderWorld();renderTicker();
+  $('bottom').style.visibility='hidden';
+  $('pick').innerHTML=`<div class="sheet"><h1>三核演义 🏕️</h1>
+  <div class="sub">十二个月 · 三家部落 · 旗帜定胜负。选一位开发者，陪他打完。</div>
+  ${E.FIDS.map(id=>{const f=E.CFG.factions[id];return `<button class="pick" data-pick="${id}">
+   <span class="ava">${f.emoji}</span><span><b>${f.name}</b><span class="tag" style="background:${COL[id]}">${f.tag}</span>
+   <span class="core"> ${f.core} · 首都${{rprx:'极客火山',cat:'机场港',kt:'手机平原'}[id]}</span>
+   <p>${f.desc}</p></span></button>`;}).join('')}</div>`;
+  document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>start(b.dataset.pick));
+}
+renderPick();
+
+/* demo stages for review screenshots:
+   ?stage=pick|action|event|result|port|ware|cut */
+const stage=new URLSearchParams(location.search).get('stage');
+if(stage&&stage!=='pick'){
+  const scrollCont=i=>{document.querySelectorAll('.cont').forEach((c,j)=>{if(j!==i)c.style.display='none'});scrollTo(0,0);};
+  const openBld=id=>setTimeout(()=>{const el=document.querySelector(`[data-bld="${id}"]`);
+    if(el)openPanel(el.dataset.bld,el.dataset.act,el);},160);
+  if(stage==='action'){start('rprx',20261230,true);scrollCont(1);openBld('tower');}
+  if(stage==='port'){start('cat',20261230,true);scrollCont(2);openBld('port');}
+  if(stage==='ware'){start('rprx',20261230,true);
+    E.act(st,'rprx','selfdev');E.act(st,'rprx','feature');st.factions.rprx.ap=7;
+    disp=targets();paintTop();renderWorld();scrollCont(3);openBld('ware');}
+  if(stage==='cut'){start('rprx',20261230,true);scrollCont(4);openBld('cut');}
+  if(stage==='event'){start('rprx',20261230,true);
+    st.factions.rprx.items=st.factions.rprx.items.filter(i=>i.type!=='feature');
+    E.endMonth(st);const ev=E.runEvent(st,()=>0.1,'firewall');
+    disp=targets();paintTop();renderWorld();renderTicker();
+    setTimeout(()=>toast(ev.text),200);}
+  if(stage==='result'){start('rprx',20261230,true);
+    let g=0;while(!st.over&&g++<20){
+      for(const k of['selfdev','feature','platform','compat'])E.act(st,'rprx',k);
+      E.endMonth(st);}
+    disp=targets();paintTop();renderWorld();renderTicker();
+    $('endBtn').disabled=true;showResult();}
+}
+</script></body></html>

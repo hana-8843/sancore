@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>三核演义 · 江湖版图</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#fdf6e3;color:#33302a;touch-action:manipulation;overflow:hidden}
+#app{display:grid;grid-template-rows:auto 1fr auto auto;height:100dvh}
+/* top bar: key data always visible */
+#top{display:flex;align-items:center;gap:6px;padding:6px 10px;background:#fff8e6;border-bottom:3px solid #33302a;font-size:13px;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+#top::-webkit-scrollbar{display:none}
+#top .title{font-weight:900;font-size:16px;letter-spacing:2px}
+.chip{background:#fff;border:2px solid #33302a;border-radius:999px;padding:2px 9px;font-weight:700}
+.chip .dot{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid #33302a;margin-right:4px;vertical-align:-1px}
+.chip.me{box-shadow:2px 2px 0 #33302a}
+#drawerBtn{margin-left:auto;font:inherit;font-weight:800;background:#33302a;color:#fdf6e3;border:2px solid #33302a;border-radius:999px;padding:3px 12px;cursor:pointer;flex:none}
+/* map */
+#mapWrap{position:relative;background:#bfe3dd;min-height:0}
+#map{position:absolute;inset:0;width:100%;height:100%}
+#toast{position:absolute;top:10px;left:50%;transform:translateX(-50%);max-width:92%;background:#fff;border:3px solid #33302a;border-radius:14px;box-shadow:4px 4px 0 #33302a;padding:8px 14px;font-size:14px;font-weight:700;text-align:center;z-index:6}
+#toast small{display:block;color:#b3a67f;font-size:10.5px;font-weight:400}
+.hidden{display:none!important}
+/* ticker: latest feed, one line */
+#ticker{padding:3px 12px;font-size:12.5px;color:#6b6350;background:#fdf6e3;border-top:2px dashed #e2d5ae;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ticker b{color:#b03a2e}
+/* bottom command bar */
+#cmd{display:flex;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#fff8e6;border-top:3px solid #33302a}
+.act{flex:1;font:inherit;text-align:center;background:#fff;border:3px solid #33302a;border-radius:14px;padding:7px 2px 6px;cursor:pointer;box-shadow:3px 3px 0 #33302a;min-width:0}
+.act:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #33302a}
+.act:disabled{opacity:.35;box-shadow:none}
+.act .ic{font-size:19px;display:block;line-height:1.15}
+.act b{font-size:13px;display:block;white-space:nowrap}
+.act .cost{font-size:11px;color:#8a7f63;font-weight:700}
+.act .desc{display:none}
+#endBtn{flex:1.25;font:inherit;font-size:16px;font-weight:900;background:#33302a;color:#fdf6e3;border:3px solid #33302a;border-radius:14px;cursor:pointer;box-shadow:3px 3px 0 rgba(51,48,42,.35);padding:6px 2px}
+#endBtn:disabled{opacity:.4}
+/* pick overlay */
+#pick{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;justify-content:flex-end;padding:12px;background:linear-gradient(transparent 34%,rgba(253,246,227,.92) 72%)}
+#pick h1{margin:0;font-size:30px;letter-spacing:4px;text-shadow:2px 2px 0 #fff}
+#pick .sub{color:#5c5546;font-weight:700;margin:2px 0 10px;text-shadow:1px 1px 0 #fff}
+#pickRow{display:flex;gap:8px}
+.pick{flex:1;font:inherit;text-align:left;background:#fff;border:3px solid #33302a;border-radius:16px;box-shadow:4px 4px 0 #33302a;padding:10px;cursor:pointer;min-width:0}
+.pick .ava{font-size:30px}
+.pick b{font-size:17px}
+.pick .core{color:#8a7f63;font-size:12px}
+.pick p{margin:5px 0 0;font-size:12.5px;color:#5c5546;line-height:1.45}
+.tag{display:inline-block;color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;margin-left:5px;vertical-align:2px}
+/* drawer */
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(340px,86vw);background:#fffdf4;border-left:3px solid #33302a;box-shadow:-6px 0 0 rgba(51,48,42,.18);z-index:20;transform:translateX(105%);transition:transform .28s ease;overflow-y:auto;padding:14px}
+#drawer.open{transform:none}
+#drawer h3{margin:14px 0 6px;font-size:15px}
+#drawer h3:first-child{margin-top:0}
+#drawerClose{float:right;font:inherit;font-weight:900;background:#fff;border:2px solid #33302a;border-radius:10px;padding:2px 10px;cursor:pointer}
+.kv{display:flex;justify-content:space-between;font-size:13.5px;padding:3px 0;border-bottom:1px dashed #e2d5ae}
+.chips{font-size:12px;color:#6b6350;line-height:2}
+.chips span{background:#fdf6e3;border:1.5px solid #cbbd93;border-radius:999px;padding:2px 8px;margin-right:5px;white-space:nowrap}
+.feed{font-size:13px;line-height:1.55}
+.feed div{padding:6px 0;border-bottom:1px dashed #e2d5ae}
+.feed .ev{color:#b03a2e;font-weight:600}
+.feed .flavor{color:#7a5c00}
+.feed small{color:#b3a67f;font-size:10.5px}
+.legend{font-size:12.5px;color:#6b6350;line-height:1.7}
+/* result panel: territory stays visible */
+#result{position:absolute;top:50%;right:14px;transform:translateY(-50%);width:min(320px,88vw);background:#fff;border:3px solid #33302a;border-radius:18px;box-shadow:5px 5px 0 #33302a;padding:16px;text-align:center;z-index:8}
+#result h2{margin:4px 0 10px}
+.bar-row{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13.5px}
+.bar-row .nm{width:86px;flex:none;font-weight:700;text-align:left;white-space:nowrap}
+.bar{flex:1;height:16px;background:#eee3c8;border:2px solid #33302a;border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%}
+.bar-row .val{width:46px;text-align:right;font-variant-numeric:tabular-nums}
+#result button{font:inherit;font-weight:800;font-size:16px;padding:11px 24px;border:3px solid #33302a;border-radius:14px;background:#f5a524;cursor:pointer;margin-top:8px}
+/* toast banner: segment titles yield while it shows, no overlap */
+.segLabel{transition:opacity .25s}
+#mapWrap.toastOn .segLabel{opacity:0}
+@media (orientation:portrait){
+  #app{grid-template-rows:auto 1fr auto auto}
+  #top{flex-wrap:wrap;overflow:visible;row-gap:4px;font-size:12px;padding:6px 8px}
+  #top .title{font-size:14px}
+  .chip{padding:2px 7px}
+  #drawerBtn{padding:2px 10px}
+  #toast{font-size:13px;max-width:94%}
+  #cmd{flex-wrap:wrap}
+  .act{flex:1 1 21%;padding:8px 2px 7px}
+  #endBtn{flex:1 1 100%;padding:11px}
+  #pick{padding:10px}
+  #pick h1{font-size:26px}
+  #pickRow{flex-direction:column;gap:7px}
+  .pick{padding:8px 10px}
+  .pick .ava{font-size:24px}
+  #result{right:50%;transform:translate(50%,-50%)}
+  .act .desc{display:none}
+}
+@media (min-width:1000px){ .act .desc{display:block;font-size:11px;color:#6b6350;margin-top:2px;line-height:1.35} }
+</style></head><body>
+<div id="app">
+  <div id="top"></div>
+  <div id="mapWrap">
+    <svg id="map" viewBox="0 0 1000 330" preserveAspectRatio="xMidYMid slice" aria-label="江湖版图"></svg>
+    <div id="toast" class="hidden"></div>
+    <div id="pick" class="hidden"></div>
+    <div id="result" class="hidden"></div>
+  </div>
+  <div id="ticker">江湖暂时平静。</div>
+  <div id="cmd"></div>
+</div>
+<aside id="drawer"></aside>
+<script src="engine.js"></script>
+<script>
+const E=window.Sancore, $=id=>document.getElementById(id);
+const ACTIONS=[
+ ['selfdev','🧪','自研协议','发布新协议，首发声量大'],
+ ['compat','🧩','兼容对手','补齐兼容层，接住迁移用户'],
+ ['feature','🛡️','抗封锁','Reality / finalmask 硬货'],
+ ['platform','📱','扩平台','登陆新平台，覆盖更多人'],
+ ['refactor','🧹','重构仓库','负担 -8，没有即时声量'],
+ ['cut','✂️','砍老协议','负担大降，老用户会骂'],
+ ['ads','📣','打广告','30 资金买声量，越打越钝'],
+ ['rest','🏖️','休整','精力 +30，本月不做别的'],
+];
+// Segment territories. Affinities are presentation-only weights (weighted mean = 1
+// per faction), so total coloured area tracks aggregate support %; per-segment
+// split is derived deterministically. Engine numbers are never altered by the map.
+const SEGMENTS=[
+ {name:'小白之地', sub:'手机 · 客户端', x0:26, x1:412, aff:{rprx:0.65,cat:1.0,kt:1.35}},
+ {name:'极客高原', sub:'桌面 · 路由器', x0:412, x1:742, aff:{rprx:1.5,cat:0.9,kt:0.6}},
+ {name:'机场生态', sub:'机场主 · 服务器', x0:742, x1:974, aff:{rprx:0.86,cat:1.14,kt:1.0}},
+];
+const CAPITALS={kt:[205,160], rprx:[578,155], cat:[858,160]};
+const NODES=[
+ {name:'手机', icon:'📱', x:105, y:92, plats:['iOS','Android']},
+ {name:'桌面', icon:'🖥️', x:305, y:252, plats:['Windows','macOS','Linux']},
+ {name:'路由器', icon:'📡', x:455, y:92, plats:['路由器']},
+ {name:'服务器', icon:'🗄️', x:782, y:92, plats:[]},
+ {name:'机场', icon:'✈️', x:922, y:242, plats:['TV'], labelBelow:true},
+];
+let st=null, shown=null, deltas=[], drawerOpen=false, toastTimer=null;
+const fmt=n=>(Math.round(n*10)/10).toString();
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function segShares(seg, sup, undecided){
+  const w={}; let tot=undecided;
+  for(const id of E.FIDS){ w[id]=Math.max(0,sup[id])*seg.aff[id]; tot+=w[id]; }
+  const out={undecided:undecided/tot};
+  for(const id of E.FIDS) out[id]=w[id]/tot;
+  return out;
+}
+function bandPath(x0,x1,seed){
+  const wob=y=>Math.sin((y+seed*97)/63)*9;
+  return `M${x0+wob(24)},24 L${x1+wob(24)},24 L${x1+wob(115)},115 L${x1+wob(205)},205 L${x1+wob(298)},298 L${x0+wob(298)},298 L${x0+wob(205)},205 L${x0+wob(115)},115 Z`;
+}
+const isPortrait=()=>innerHeight>innerWidth;
+// Portrait: same three territories stacked vertically, bands still track support.
+function drawMapPortrait(sup,und){
+  const PSEG=[
+   {name:'小白之地',sub:'手机 · 客户端',y0:20,y1:324,aff:SEGMENTS[0].aff},
+   {name:'极客高原',sub:'桌面 · 路由器',y0:324,y1:590,aff:SEGMENTS[1].aff},
+   {name:'机场生态',sub:'机场主 · 服务器',y0:590,y1:780,aff:SEGMENTS[2].aff}];
+  const PCAP={kt:[170,185],rprx:[300,465],cat:[420,662]};
+  const PNODE=[
+   {name:'手机',icon:'📱',x:490,y:130,plats:['iOS','Android']},
+   {name:'桌面',icon:'🖥️',x:105,y:455,plats:['Windows','macOS','Linux']},
+   {name:'路由器',icon:'📡',x:500,y:520,plats:['路由器']},
+   {name:'服务器',icon:'🗄️',x:525,y:625,plats:[]},
+   {name:'机场',icon:'✈️',x:110,y:745,plats:['TV']}];
+  const wob=(v,seed)=>Math.sin((v+seed*97)/63)*8;
+  let s=`<rect width="600" height="800" fill="#bfe3dd"/>`;
+  for(let i=0;i<26;i++){ const x=(i*173)%600, y=(i*89)%800;
+    s+=`<path d="M${x},${y} q10,-7 20,0 q10,7 20,0" fill="none" stroke="#9fd0c7" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>`; }
+  s+=`<defs><clipPath id="landP"><rect x="24" y="20" width="552" height="760" rx="38"/></clipPath></defs><g clip-path="url(#landP)">`;
+  PSEG.forEach((seg,si)=>{
+    const sh=segShares(seg,sup,und); let x=24;
+    [...E.FIDS,'undecided'].forEach((id,bi)=>{
+      const w=552*sh[id], seed=si*4+bi;
+      const color=id==='undecided'?'#e8dcbb':E.CFG.factions[id].color;
+      s+=`<path d="M${x+wob(seg.y0,seed)},${seg.y0} L${x+w+wob(seg.y0,seed)},${seg.y0} L${x+w+wob((seg.y0+seg.y1)/2,seed)},${(seg.y0+seg.y1)/2} L${x+w+wob(seg.y1,seed)},${seg.y1} L${x+wob(seg.y1,seed)},${seg.y1} L${x+wob((seg.y0+seg.y1)/2,seed)},${(seg.y0+seg.y1)/2} Z" fill="${color}" opacity="${id==='undecided'?0.85:0.62}" stroke="#fff8e6" stroke-width="2.5"/>`;
+      x+=w;
+    });
+  });
+  s+='</g>';
+  s+=`<rect x="24" y="20" width="552" height="760" rx="38" fill="none" stroke="#33302a" stroke-width="4"/>`;
+  PSEG.forEach(seg=>{
+    if(seg.y0>20) s+=`<line x1="28" y1="${seg.y0}" x2="572" y2="${seg.y0}" stroke="#33302a" stroke-width="2.5" stroke-dasharray="7 6" opacity=".55"/>`;
+    s+=`<text class="segLabel" x="56" y="${seg.y0+42}" font-size="25" font-weight="900" fill="#33302a" stroke="#fff8e6" stroke-width="4" paint-order="stroke">${seg.name}</text>`;
+    s+=`<text class="segLabel" x="56" y="${seg.y0+66}" font-size="15" font-weight="700" fill="#5c5546" stroke="#fff8e6" stroke-width="3" paint-order="stroke">${seg.sub}</text>`;
+  });
+  for(const n of PNODE){
+    const owners=E.FIDS.filter(id=>st.factions[id].items.some(i=>i.type==='platform'&&n.plats.includes(i.name)));
+    const mine=owners.includes(st.player);
+    s+=`<g><circle cx="${n.x}" cy="${n.y}" r="27" fill="${mine?E.CFG.factions[st.player].color:'#fffdf4'}" stroke="#33302a" stroke-width="3"/>`;
+    s+=`<text x="${n.x}" y="${n.y+8}" text-anchor="middle" font-size="24">${n.icon}</text>`;
+    owners.forEach((id,i)=>{ s+=`<circle cx="${n.x-15+i*15}" cy="${n.y+31}" r="6" fill="${E.CFG.factions[id].color}" stroke="#33302a" stroke-width="1.5"/>`; });
+    s+=`<text x="${n.x}" y="${n.y-36}" text-anchor="middle" font-size="16" font-weight="900" fill="#33302a" stroke="#fff8e6" stroke-width="3.5" paint-order="stroke">${n.name}</text></g>`;
+  }
+  for(const id of E.FIDS){
+    const f=st.factions[id], c=E.CFG.factions[id], [cx,cy]=PCAP[id];
+    const r=30+Math.max(0,sup[id])*0.6, b=Math.round(E.burden(st,f));
+    const crates=Math.min(8,Math.round(b/9));
+    for(let i=0;i<crates;i++)
+      s+=`<rect x="${cx+r+5}" y="${cy+r-14-i*15}" width="14" height="14" fill="${b>30?'#b03a2e':'#c9a86a'}" stroke="#33302a" stroke-width="1.6"/>`;
+    if(id===st.player) s+=`<circle cx="${cx}" cy="${cy}" r="${r+8}" fill="none" stroke="#f5a524" stroke-width="4" stroke-dasharray="8 6"/>`;
+    s+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fffdf4" stroke="${c.color}" stroke-width="6" opacity="${f.out?0.45:1}"/>`;
+    s+=`<text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="${r*0.95}">${f.out?'💀':c.emoji}</text>`;
+    if(f.items.some(i=>i.type==='feature')) s+=`<text x="${cx-r+2}" y="${cy-r+10}" font-size="21">🛡️</text>`;
+    if(f.items.some(i=>i.type==='protocol'&&i.identified)) s+=`<text x="${cx+r-18}" y="${cy-r+10}" font-size="21">💨</text>`;
+    s+=`<text x="${cx}" y="${cy+r+26}" text-anchor="middle" font-size="19" font-weight="900" fill="#33302a" stroke="#fff8e6" stroke-width="4" paint-order="stroke">${c.name} ${fmt(sup[id])}%${id===st.player?' · 你':''}</text>`;
+    s+=`<text x="${cx}" y="${cy+r+48}" text-anchor="middle" font-size="14" font-weight="700" fill="${b>30?'#b03a2e':'#5c5546'}" stroke="#fff8e6" stroke-width="3" paint-order="stroke">负担 ${b} · 精力 ${Math.max(0,Math.round(f.energy))}</text>`;
+  }
+  for(const d of deltas){
+    const [cx,cy]=PCAP[d.id];
+    s+=`<text x="${cx}" y="${cy-66}" text-anchor="middle" font-size="24" font-weight="900" fill="${d.good?'#1e7d32':'#b03a2e'}" stroke="#fff" stroke-width="4" paint-order="stroke">${d.text}</text>`;
+  }
+  $('map').innerHTML=s;
+}
+function drawMap(){
+  const sup={}; for(const id of E.FIDS) sup[id]=shown?shown[id]:st.factions[id].support;
+  const und=shown?shown.undecided:st.undecided;
+  if(isPortrait()) return drawMapPortrait(sup,und);
+  let s='';
+  // sea + decoration
+  s+=`<rect width="1000" height="330" fill="#bfe3dd"/>`;
+  for(let i=0;i<26;i++){ const x=(i*173)%1000, y=(i*89)%330;
+    s+=`<path d="M${x},${y} q10,-7 20,0 q10,7 20,0" fill="none" stroke="#9fd0c7" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>`; }
+  s+=`<defs><clipPath id="land"><path d="M60,24 L940,24 Q986,24 978,90 L966,262 Q960,298 900,298 L110,298 Q40,298 34,248 L26,84 Q24,24 60,24 Z"/></clipPath></defs>`;
+  s+='<g clip-path="url(#land)">';
+  SEGMENTS.forEach((seg,si)=>{
+    const sh=segShares(seg,sup,und); let x=seg.x0;
+    [...E.FIDS,'undecided'].forEach((id,bi)=>{
+      const w=(seg.x1-seg.x0)*sh[id];
+      const color=id==='undecided'?'#e8dcbb':E.CFG.factions[id].color;
+      const op=id==='undecided'?0.85:0.62;
+      s+=`<path d="${bandPath(x,x+w,si*4+bi)}" fill="${color}" opacity="${op}" stroke="#fff8e6" stroke-width="2.5"/>`;
+      x+=w;
+    });
+  });
+  s+='</g>';
+  s+=`<path d="M60,24 L940,24 Q986,24 978,90 L966,262 Q960,298 900,298 L110,298 Q40,298 34,248 L26,84 Q24,24 60,24 Z" fill="none" stroke="#33302a" stroke-width="4"/>`;
+  // segment labels + dividers
+  SEGMENTS.forEach(seg=>{
+    s+=`<text class="segLabel" x="${(seg.x0+seg.x1)/2}" y="54" text-anchor="middle" font-size="21" font-weight="900" fill="#33302a" stroke="#fff8e6" stroke-width="4" paint-order="stroke">${seg.name}</text>`;
+    s+=`<text class="segLabel" x="${(seg.x0+seg.x1)/2}" y="74" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5c5546" stroke="#fff8e6" stroke-width="3" paint-order="stroke">${seg.sub}</text>`;
+    if(seg.x0>26) s+=`<line x1="${seg.x0}" y1="28" x2="${seg.x0}" y2="294" stroke="#33302a" stroke-width="2.5" stroke-dasharray="7 6" opacity=".55"/>`;
+  });
+  // platform nodes: claimed by factions owning that platform
+  for(const n of NODES){
+    const owners=E.FIDS.filter(id=>st.factions[id].items.some(i=>i.type==='platform'&&n.plats.includes(i.name)));
+    const mine=owners.includes(st.player);
+    s+=`<g><circle cx="${n.x}" cy="${n.y}" r="24" fill="${mine?E.CFG.factions[st.player].color:'#fffdf4'}" stroke="#33302a" stroke-width="3"/>`;
+    s+=`<text x="${n.x}" y="${n.y+7}" text-anchor="middle" font-size="21">${n.icon}</text>`;
+    owners.forEach((id,i)=>{ s+=`<circle cx="${n.x-14+i*14}" cy="${n.y+27}" r="5.5" fill="${E.CFG.factions[id].color}" stroke="#33302a" stroke-width="1.5"/>`; });
+    s+=`<text x="${n.x}" y="${n.labelBelow?n.y+44:n.y-31}" text-anchor="middle" font-size="13.5" font-weight="900" fill="#33302a" stroke="#fff8e6" stroke-width="3.5" paint-order="stroke">${n.name}</text></g>`;
+  }
+  // capitals: size = support, crates = burden, shield/smoke state
+  for(const id of E.FIDS){
+    const f=st.factions[id], c=E.CFG.factions[id], [cx,cy]=CAPITALS[id];
+    const r=25+Math.max(0,sup[id])*0.55, b=Math.round(E.burden(st,f));
+    const crates=Math.min(8,Math.round(b/9));
+    for(let i=0;i<crates;i++)
+      s+=`<rect x="${cx+r+4}" y="${cy+r-13-i*13}" width="12" height="12" fill="${b>30?'#b03a2e':'#c9a86a'}" stroke="#33302a" stroke-width="1.6"/>`;
+    if(id===st.player) s+=`<circle cx="${cx}" cy="${cy}" r="${r+7}" fill="none" stroke="#f5a524" stroke-width="4" stroke-dasharray="8 6"/>`;
+    s+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fffdf4" stroke="${c.color}" stroke-width="6" opacity="${f.out?0.45:1}"/>`;
+    s+=`<text x="${cx}" y="${cy+3}" text-anchor="middle" font-size="${r*0.95}">${f.out?'💀':c.emoji}</text>`;
+    if(f.items.some(i=>i.type==='feature')) s+=`<text x="${cx-r+2}" y="${cy-r+8}" font-size="19">🛡️</text>`;
+    if(f.items.some(i=>i.type==='protocol'&&i.identified)) s+=`<text x="${cx+r-16}" y="${cy-r+8}" font-size="19">💨</text>`;
+    s+=`<text x="${cx}" y="${cy+r+22}" text-anchor="middle" font-size="16" font-weight="900" fill="#33302a" stroke="#fff8e6" stroke-width="4" paint-order="stroke">${c.name} ${fmt(sup[id])}%${id===st.player?' · 你':''}</text>`;
+    s+=`<text x="${cx}" y="${cy+r+40}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${b>30?'#b03a2e':'#5c5546'}" stroke="#fff8e6" stroke-width="3" paint-order="stroke">负担 ${b} · 精力 ${Math.max(0,Math.round(f.energy))}</text>`;
+  }
+  // floating deltas
+  for(const d of deltas){
+    const [cx,cy]=CAPITALS[d.id];
+    s+=`<text x="${cx}" y="${cy-58}" text-anchor="middle" font-size="21" font-weight="900" fill="${d.good?'#1e7d32':'#b03a2e'}" stroke="#fff" stroke-width="4" paint-order="stroke">${d.text}</text>`;
+  }
+  s+=`<text x="500" y="320" text-anchor="middle" font-size="12" font-weight="700" fill="#4d7a72">三色地盘随支持率此消彼长 · 灰黄为观望</text>`;
+  $('map').innerHTML=s;
+}
+function animateTo(){
+  const target={undecided:st.undecided}; for(const id of E.FIDS) target[id]=st.factions[id].support;
+  if(!shown){ shown={...target}; drawMap(); return; }
+  const from={...shown}, t0=performance.now();
+  (function frame(t){
+    const k=Math.min(1,(t-t0)/650), e=1-Math.pow(1-k,3);
+    for(const key in target) shown[key]=from[key]+(target[key]-from[key])*e;
+    drawMap();
+    if(k<1) requestAnimationFrame(frame);
+  })(t0);
+}
+function snapshot(){ const o={undecided:st.undecided}; for(const id of E.FIDS)o[id]=st.factions[id].support; return o; }
+function showDeltas(before, extra){
+  deltas=[];
+  for(const id of E.FIDS){
+    const d=st.factions[id].support-before[id];
+    if(Math.abs(d)>=0.05) deltas.push({id,text:(d>0?'+':'')+fmt(d)+'%',good:d>0});
+  }
+  if(extra) deltas.push(extra);
+  setTimeout(()=>{deltas=[];drawMap();},5000);
+}
+function toast(text, flavor){
+  const t=$('toast'); t.innerHTML=esc(text)+(flavor?'<small>改编自公开 issue</small>':'');
+  t.classList.remove('hidden'); $('mapWrap').classList.add('toastOn');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>{t.classList.add('hidden');$('mapWrap').classList.remove('toastOn');},4200);
+}
+function renderTop(){
+  const f=st.factions[st.player], fc=E.CFG.factions[st.player];
+  $('top').innerHTML=
+   `<span class="title">三核演义</span>`+
+   `<span class="chip">第 ${Math.min(st.month,12)} / 12 月</span>`+
+   `<span class="chip">⚡ ${f.ap}</span><span class="chip">💰 ${Math.floor(f.funds)}</span>`+
+   `<span class="chip me"><span class="dot" style="background:${fc.color}"></span>你 ${fc.name} ${fmt(f.support)}%</span>`+
+   E.FIDS.filter(id=>id!==st.player).map(id=>`<span class="chip"><span class="dot" style="background:${E.CFG.factions[id].color}"></span>${E.CFG.factions[id].name} ${fmt(st.factions[id].support)}%</span>`).join('')+
+   `<span class="chip"><span class="dot" style="background:#e8dcbb"></span>观望 ${fmt(st.undecided)}%</span>`+
+   (f.skipNext?'<span class="chip">🍵 本月停更</span>':'')+
+   `<button id="drawerBtn">📜 江湖</button>`;
+  $('drawerBtn').onclick=()=>{drawerOpen=!drawerOpen;renderDrawer();};
+}
+function renderCmd(){
+  const f=st.factions[st.player];
+  $('cmd').innerHTML=ACTIONS.map(([k,ic,t,d])=>{
+    const c=E.actionCost(st,f,k);
+    const cost=k==='ads'?'30💰':k==='rest'?'整月':c.ap+'⚡';
+    return `<button class="act" data-act="${k}" title="${d}" ${E.canAct(st,f,k)?'':'disabled'}>
+      <span class="ic">${ic}</span><b>${t}</b><span class="cost">${cost}</span><span class="desc">${d}</span></button>`;
+  }).join('')+`<button id="endBtn" ${st.over?'disabled':''}>结束本月 ▶</button>`;
+  document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{
+    const before=snapshot(), key=b.dataset.act;
+    if(!E.act(st,st.player,key).ok) return;
+    const extra=key==='refactor'?{id:st.player,text:'负担 -8 🧹',good:true}
+      :key==='rest'?{id:st.player,text:'精力 +30 🏖️',good:true}:null;
+    showDeltas(before,extra); render();
+  });
+  $('endBtn').onclick=endMonthUI;
+}
+function renderTicker(){
+  const x=st.feed[0];
+  $('ticker').innerHTML=x?`<b>江湖快讯</b> 【${x.month}月】${esc(x.text)}${x.kind==='flavor'?' <small>改编自公开 issue</small>':''}`:'江湖暂时平静。';
+}
+function renderDrawer(){
+  const f=st.factions[st.player], fc=E.CFG.factions[st.player];
+  const byType=t=>f.items.filter(i=>i.type===t);
+  const burdenRows=['protocol','feature','platform','compat'].map(t=>{
+    const items=byType(t); if(!items.length) return '';
+    const each=E.CFG.burden[t];
+    return `<div class="kv"><span>${{protocol:'🧪 协议',feature:'🛡️ 功能',platform:'📱 平台',compat:'🧩 兼容层'}[t]} × ${items.length}</span><span>负担 +${items.length*each}</span></div>`;
+  }).join('');
+  $('drawer').innerHTML=`<button id="drawerClose">✕</button><h3>${fc.emoji} ${fc.name} · 账本</h3>
+   <div class="kv"><span>支持率</span><b>${fmt(f.support)}%</b></div>
+   <div class="kv"><span>行动力 / 资金</span><b>⚡${f.ap} · 💰${Math.floor(f.funds)}</b></div>
+   <div class="kv"><span>精力</span><b>${Math.max(0,Math.round(f.energy))} / 100${f.burnouts?' · 过劳 '+f.burnouts+' 次':''}</b></div>
+   <div class="kv"><span>仓库负担（取整）</span><b>${Math.round(E.burden(st,f))}</b></div>${burdenRows}
+   <div class="legend">负担越重，仓库越容易出事，bug、精力、行动力都会被它拖累。地图上首都旁的箱子就是负担，箱子越多、颜色越红，越该收拾家底了。</div>
+   <h3>家底清单</h3><div class="chips">${f.items.map(i=>`<span>${i.type==='protocol'?'🧪':i.type==='feature'?'🛡️':i.type==='platform'?'📱':'🧩'} ${esc(i.name)}${i.identified?'（已识别）':i.type==='protocol'?' · '+i.age+'月':''}</span>`).join('')||'空空如也'}</div>
+   <h3>江湖快讯</h3><div class="feed">${st.feed.slice(0,16).map(x=>
+     `<div class="${x.kind==='event'?'ev':x.kind==='flavor'?'flavor':''}">【${x.month}月】${esc(x.text)}${x.kind==='flavor'?' <small>改编自公开 issue</small>':''}</div>`).join('')||'<div>江湖暂时平静。</div>'}</div>
+   <h3>版图图例</h3><div class="legend">三色地盘面积随各家支持率此消彼长，灰黄是观望用户。节点圆点表示谁登陆了该平台，金圈是你。🛡️ 有抗封锁功能，💨 有协议被识别。</div>`;
+  $('drawer').classList.toggle('open',drawerOpen);
+  $('drawerClose').onclick=()=>{drawerOpen=false;renderDrawer();};
+}
+function render(){ renderTop(); animateTo(); renderCmd(); renderTicker(); renderDrawer(); }
+function endMonthUI(){
+  if(!st||st.over) return;
+  const before=snapshot(), feedBefore=st.feed.length;
+  E.endMonth(st);
+  showDeltas(before);
+  const fresh=st.feed.slice(0,Math.max(0,st.feed.length-feedBefore));
+  const ev=fresh.find(x=>x.kind==='event')||fresh.find(x=>x.kind==='flavor');
+  render();
+  if(ev) toast(ev.text, ev.kind==='flavor');
+  if(st.over) showResult();
+}
+function showResult(){
+  const w=st.winner, wc=w?E.CFG.factions[w]:null, pf=st.factions[st.player];
+  const rows=E.FIDS.map(id=>[id,st.factions[id].support]).sort((a,b)=>b[1]-a[1])
+    .map(([id,s])=>`<div class="bar-row"><span class="nm">${E.CFG.factions[id].emoji} ${E.CFG.factions[id].name}</span>
+      <span class="bar"><i style="width:${Math.max(0,s)}%;background:${E.CFG.factions[id].color}"></i></span>
+      <span class="val">${fmt(s)}%</span></div>`).join('');
+  const endCopy=pf.out&&pf.support<5?'你的支持率跌破 5%，江湖除名。'
+    :pf.out?'你过劳三次，江湖除名。'
+    :'十二个月结束，支持率最高者胜。版图即战报。';
+  $('result').innerHTML=`<div style="font-size:42px">${wc?wc.emoji:'🤷'}</div>
+   <h2>${w===st.player?'你拿下江湖！':wc?wc.name+' 拿下江湖':'无人胜出'}</h2>${rows}
+   <p style="color:#6b6350;font-size:13px">${endCopy}</p>
+   <button onclick="location.reload()">再来一局</button>`;
+  $('result').classList.remove('hidden');
+}
+function start(pid,seed){
+  st=E.newGame(pid,seed||Date.now()%100000000); shown=null; deltas=[];
+  $('pick').classList.add('hidden'); $('result').classList.add('hidden');
+  $('cmd').style.visibility=''; $('ticker').style.visibility='';
+  render();
+}
+function renderPick(){
+  st=E.newGame('rprx',42); shown=null; // equal territories behind the overlay
+  drawMap(); renderDrawer();
+  $('top').innerHTML='<span class="title">三核演义</span><span class="chip">江湖版图 · 三家对峙</span>';
+  $('cmd').style.visibility='hidden'; $('ticker').style.visibility='hidden';
+  $('pick').innerHTML=`<h1>三核演义 🕶️</h1><div class="sub">十二个月 · 三家核心 · 版图定胜负。选一位开发者，陪他打完。</div>
+   <div id="pickRow">${E.FIDS.map(id=>{const f=E.CFG.factions[id];return `<button class="pick" data-pick="${id}">
+    <span class="ava">${f.emoji}</span> <b>${f.name}</b><span class="tag" style="background:${f.color}">${f.tag}</span>
+    <div class="core">${f.core} 核心开发者</div><p>${f.desc}</p></button>`;}).join('')}</div>`;
+  $('pick').classList.remove('hidden');
+  document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>start(b.dataset.pick));
+}
+// demo stages for review screenshots: ?stage=pick|action|event|drawer|result
+function fitMap(){ const m=$('map');
+  m.setAttribute('viewBox', isPortrait()?'0 0 600 800':'0 0 1000 330');
+  m.setAttribute('preserveAspectRatio','xMidYMid slice'); }
+let resizeT=null;
+addEventListener('resize',()=>{ fitMap(); clearTimeout(resizeT);
+  resizeT=setTimeout(()=>{ if(st) drawMap(); },120); });
+fitMap();
+const stage=new URLSearchParams(location.search).get('stage');
+renderPick();
+if(stage&&stage!=='pick'){
+  start('rprx',20261230);
+  const before=snapshot();
+  E.act(st,'rprx','selfdev');
+  if(stage==='action'||stage==='shift'){ showDeltas(before); shown=null; render(); }
+  if(stage==='drawer'){ E.act(st,'rprx','platform'); drawerOpen=true; shown=null; render(); }
+  if(stage==='event'){
+    const b2=snapshot(); E.endMonth(st); E.runEvent(st,()=>0.1,'firewall');
+    showDeltas(b2); shown=null; render();
+    toast('防火墙升级：三家都有抗封锁功能，平稳过关。');
+  }
+  if(stage==='result'){
+    let g=0; while(!st.over&&g++<20){ if(st.factions.rprx.ap>=4)E.act(st,'rprx','selfdev'); E.endMonth(st); }
+    shown=null; render(); showResult();
+  }
+}
+</script></body></html>
