@@ -146,6 +146,13 @@ function paintPie(){
  if(!$('#pieShareVal'))$('#pieShare').innerHTML=`<span class="npName">${UI.yourSlice}</span><span class="npVal" id="pieShareVal"></span>`;
  setText($('#pieShareVal'),fmt(totals[st.player])+'%');
  setText($('#clock'),UI.clock(mmss(st.t),fmt(f.peak)));
+ /* 三台阶横条: 无数字, 段内填满进度, 跳档气氛收紧 */
+ const sb=$('#stageBar');
+ if(sb){const stage=E.stageAt(st.t);
+   sb.className=stage===2?'tight3':stage===1?'tight2':'';
+   sb.querySelectorAll('i b').forEach((b,i)=>{
+     const start=i*60,frac=Math.max(0,Math.min(1,(st.t-start)/60));
+     b.style.width=(frac*100).toFixed(1)+'%';});}
  if(!$('#pieLegend').children.length)
    $('#pieLegend').innerHTML=[...E.FIDS,'undecided'].map(id=>
      `<span class="namePct ${id===st.player?'me':''}"><span class="npName"><i style="background:${COL[id]}"></i>${id==='undecided'?UI.undecided:id===st.player?UI.you:CFG.factions[id].name}</span><span class="npVal" data-leg="${id}"></span></span>`).join('');
@@ -432,9 +439,13 @@ function popBubble(cls,text,seg,sticky){
 
 function showResult(){
  const f=st.factions[st.player];
- const rec=JSON.parse(localStorage.getItem('sancore-live-record')||'{"t":0,"peak":0}');
+ const clear=st.winReason==='clear';
+ const rec=JSON.parse(localStorage.getItem('sancore-live-record')||'{"t":0,"peak":0,"clears":0}');
  const isRec=st.t>rec.t;
- if(isRec)localStorage.setItem('sancore-live-record',JSON.stringify({t:Math.round(st.t),peak:Math.round(f.peak)}));
+ if(clear&&!st._clearCounted){st._clearCounted=true;rec.clears=(rec.clears||0)+1;}
+ if(isRec||clear)localStorage.setItem('sancore-live-record',
+   JSON.stringify({t:Math.max(rec.t||0,Math.round(st.t)),peak:Math.round(f.peak),clears:rec.clears||0}));
+ const score=Math.round(st.t+f.peak);
  /* 终局饼: 你那块缩没了, 对手变大, 观望只剩小头; 流向账本说清被谁吃掉 */
  const tot=E.FIDS.reduce((sum,id)=>sum+Math.max(0,st.factions[id].support),0)+Math.max(0,st.undecided)||1;
  let a=-90;const slices=[...E.FIDS,'undecided'].map(id=>{
@@ -446,17 +457,17 @@ function showResult(){
  const eaterTxt=eater&&fl.out>0
    ?UI.resultEater(Math.round(100*fl.toRivals/fl.out),CFG.factions[eater[0]].emoji,CFG.factions[eater[0]].name)
    :UI.resultNoEater;
- $('#result').innerHTML=`<div class="card2"><div style="font-size:36px">🥶</div>
-  <h2>${UI.resultTitle}</h2>
+ $('#result').innerHTML=`<div class="card2"><div style="font-size:${clear?52:36}px">${clear?'🎉🏆🎉':'🥶'}</div>
+  <h2${clear?' style="font-size:30px"':''}>${clear?UI.resultClearTitle:UI.resultTitle}</h2>
   <svg viewBox="0 0 80 80" style="width:118px;height:118px">${slices.map(x=>
     `<path d="${x.d}" fill="${COL[x.id]}" stroke="${x.id===st.player?'#fff8e8':'#54341a'}" stroke-width="${x.id===st.player?4.2:1.6}" style="${x.id===st.player?`filter:drop-shadow(0 0 3.5px ${COL[x.id]})`:''}"/>`).join('')}
     <circle cx="40" cy="40" r="12.5" fill="#54341a" stroke="#ffd75e" stroke-width="2"/></svg>
   <div class="pieLegend2">${slices.map(x=>
     `<span class="namePct ${x.id===st.player?'me':''}"><span class="npName"><i style="background:${COL[x.id]}"></i>${x.id==='undecided'?UI.undecided:(x.id===st.player?UI.you+' ':'')+CFG.factions[x.id].name}</span><span class="npVal">${x.v.toFixed(1)}%</span></span>`).join('')}</div>
-  <p style="font-size:17px;font-weight:900;margin:10px 0 4px">${UI.resultAlive(mmss(st.t),fmt(f.peak))}</p>
-  <p style="color:#6b6350;font-size:13px;margin:4px 0">${eaterTxt}<br>
-  ${isRec?UI.resultRecord:UI.resultNear(mmss(rec.t),rec.peak)}</p>
-  <button onclick="location.reload()">${UI.resultAgain}</button></div>`;
+  <p style="font-size:17px;font-weight:900;margin:10px 0 4px">${UI.resultAlive(mmss(st.t),fmt(f.peak))} · ${UI.resultScore(score)}</p>
+  <p style="color:#6b6350;font-size:13px;margin:4px 0">${clear?UI.resultClearLine:eaterTxt}<br>
+  ${clear?UI.resultClears(rec.clears||0):isRec?UI.resultRecord:UI.resultNear(mmss(rec.t),rec.peak)}</p>
+  <button onclick="location.reload()">${clear?UI.resultClearAgain:UI.resultAgain}</button></div>`;
  $('#result').classList.add('on');
 }
 

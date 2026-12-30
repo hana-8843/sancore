@@ -146,26 +146,24 @@ function marketFlow(st, dt){
   alive.forEach((id,i)=>transfer(st,'undecided',id,amt*weights[i]/wTot));
 }
 
+function stageAt(t){
+  const S=CFG.director.stages;
+  for (let i=0;i<S.length;i++) if (t<S[i][0]) return i; /* 0/1/2 三档 */
+  return S.length-1;
+}
 function directorIntensity(t){
-  if (t<=45) return 1+0.3*t/45;
-  if (t<=120) return 1.3+0.3*(t-45)/75;
-  const D=CFG.director; /* 终局段: 120前不动, 120-150陡, 150后更陡无上限 */
-  if (t<=D.endKnee) return 1.6+D.endSlope1*(t-D.endAt)/30;
-  return 1.6+D.endSlope1*(D.endKnee-D.endAt)/30+D.endSlope2*(t-D.endKnee)/30;
+  /* 三台阶: 段内平+小斜, 分钟跳段, 顶格有限(末档段末封顶) */
+  const S=CFG.director.stages, i=stageAt(t);
+  const start=i===0?0:S[i-1][0], span=S[i][0]-start;
+  return S[i][1]+S[i][2]*clamp((t-start)/span,0,1);
 }
 function pressureShareFactor(st){
   const sup=st.factions[st.player].support;
   return sup>45?1.5:sup>35?1.25:1;
 }
 function directorInterval(st){
-  const t=st.t; let lo,hi;
-  if (t<45){ lo=15; hi=23; }
-  else if (t<120){ lo=18; hi=28; }
-  else if (t<150){ lo=12; hi=20; }
-  else { const seg=CFG.director.endInterval.filter(s=>t>=s[0]).pop();
-    lo=seg[1]; hi=seg[2];
-    if (t>=210){ lo=Math.max(4,lo-(t-210)/60); hi=Math.max(lo+2,hi-(t-210)/45); } }
-  return lo+st.rand()*(hi-lo);
+  const seg=CFG.director.stages[stageAt(st.t)];
+  return seg[3]+st.rand()*(seg[4]-seg[3]);
 }
 function directorBite(st,events){
   if (st.t<st.directorAt || st.factions[st.player].out) return;
@@ -458,11 +456,11 @@ function step(st, dt){
   if (st.over) return events;
   st.t += dt;
 
-  /* 后期情报加密: 环境/围剿措辞随终局段收紧, 只说圈内行情不露数字/倒计时 */
-  const PRESSURE_AT=[120,150,180];
+  /* 跳档情报: 60风紧难上来/120最后一档, 江湖封查措辞收紧, 不露机制数字 */
+  const PRESSURE_AT=[60,120];
   while (st.pressurePhase<PRESSURE_AT.length && st.t>=PRESSURE_AT[st.pressurePhase]){
     st.pressurePhase++;
-    events.push({kind:'pressure',phase:st.pressurePhase});
+    events.push({kind:'stage',stage:st.pressurePhase+1});
     pushFeed(st,[feed(st,'pressure.'+st.pressurePhase,{})],'event'); }
   updateCold(st, events, dt);
 
@@ -535,6 +533,13 @@ function step(st, dt){
       .sort((a,b)=>st.factions[b].support-st.factions[a].support)[0]||null;
     st.survived=st.t; st.peak=st.factions[st.player].peak;
   }
+  /* 通关: 顶满180秒未跌破红线即胜利(死判定在前, 同tick红死不算通) */
+  if (!st.over && st.t>=CFG.director.clearAt){
+    st.over=true; st.winReason='clear'; st.winner=st.player;
+    st.survived=st.t; st.peak=st.factions[st.player].peak;
+    events.push({kind:'clear',fid:st.player});
+    pushFeed(st,[feed(st,'clear',{fid:st.player})],'event');
+  }
   return events;
 }
 
@@ -543,7 +548,7 @@ function apRegenRate(st,f){
   if (st.t < f.slowUntil) r/=2;
   return r;
 }
-const api={CFG,FIDS,newGame,burden,rawBurden,segShare,act,canAct,actionCost,burstGainFor,step,collectPacket,runEvent,coldCount,apRegenRate,crowdStrength,rivalShareAt,loseSupport,giftDecay,directorIntensity,directorInterval,pressureShareFactor,directorSupply,directorBite,overloaded,sweepCost};
+const api={CFG,FIDS,newGame,burden,rawBurden,segShare,act,canAct,actionCost,burstGainFor,step,collectPacket,runEvent,coldCount,apRegenRate,crowdStrength,rivalShareAt,loseSupport,giftDecay,directorIntensity,directorInterval,stageAt,pressureShareFactor,directorSupply,directorBite,overloaded,sweepCost};
 if (typeof module!=='undefined') module.exports=api;
 global.SancoreEngine=api;
 })(typeof window!=='undefined'?window:globalThis);

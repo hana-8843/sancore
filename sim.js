@@ -1,5 +1,6 @@
 // sim 直读 cfg.js + engine.js 真值(浏览器/Node同一份引擎), 无副本无覆盖.
-// 实时版 tick 模拟 — V5份额即命验收: 挂机30±5秒死 / 均衡2.5-4.5分钟 / 堆功能显著短 / 不顾人群最短
+// 实时版 tick 模拟 — 三台阶通关验收: 均衡通关50-70% / 堆通关<=15% / 挂机一档30-40秒死 /
+ // 不顾二档内死 / 均衡死多在三档 / 三档存活率; 180未红死通关, 红线5不变
 // 流失去向验收: 终局观望残量中位<=8(均衡) / 玩家流出>=70%归对手全程、后期>=85% / 份额守恒=100
 // 策略每1秒决策, 红包点收, 300局/组合. 成绩=存活秒数+峰值份额.
 const E = require('./engine.js');
@@ -8,7 +9,7 @@ function playGame(player, strategy, seed){
   const st = E.newGame(player, seed);
   const stats = { gifts:0, rescues:0, und60:null, undMaxAfter60:0, maxDev:0, overloadSec:0, recoveredAt:null, wasOverloaded:false };
   let think = 0;
-  while (!st.over && st.t < 900){
+  while (!st.over && st.t < 400){
     const evs = E.step(st, 0.25);
     for (const ev of evs)
       if (ev.kind==='gift' && ev.fid===player){ stats.gifts++; if (ev.rescue) stats.rescues++; }
@@ -70,7 +71,7 @@ const N = 300;
 for (const [name,strat] of [['idle',idle],['balanced',balanced],['stacking',stacking],['neglect',neglect],['strongIdle90',strongIdle],['escape',escape]]){
   for (const p of E.FIDS){
     const lens=[], peaks=[], undEnd=[], und60=[], undRise=[];
-    let gifts=0, rescues=0, ended=0, maxDev=0;
+    let gifts=0, rescues=0, ended=0, maxDev=0, clears=0, d1=0, d2=0, d3=0;
     let flowOut=0, flowRivals=0, lateOut=0, lateRivals=0;
     const chillE=[], chillS=[], overS=[], recov=[]; let wasOver=0;
     for (let i=0;i<N;i++){
@@ -85,6 +86,8 @@ for (const [name,strat] of [['idle',idle],['balanced',balanced],['stacking',stac
       lateOut+=fl.lateOut; lateRivals+=fl.lateToRivals;
       gifts += st.stats.gifts; rescues += st.stats.rescues;
       if (st.over) ended++;
+      if (st.winReason==='clear') clears++;
+      else if (st.t<60) d1++; else if (st.t<120) d2++; else d3++;
       const cs=Object.values(st.factions[p].cold);
       overS.push(st.stats.overloadSec); if(st.stats.wasOverloaded)wasOver++;
       if(st.stats.recoveredAt!==null)recov.push(st.stats.recoveredAt);
@@ -95,6 +98,8 @@ for (const [name,strat] of [['idle',idle],['balanced',balanced],['stacking',stac
     console.log(`${name} as ${p}: medianSurvive ${med(lens).toFixed(0)}s ` +
       `p10 ${pct(lens,.1).toFixed(0)} p90 ${pct(lens,.9).toFixed(0)} p95 ${pct(lens,.95).toFixed(0)} max ${lens[lens.length-1].toFixed(0)} ` +
       (name==='strongIdle90'?`deadBy180 ${lens.filter(x=>x<=180).length}/${N} `:'') +
+      `clear ${(100*clears/N).toFixed(1)}% deathStage ${d1}/${d2}/${d3} ` +
+      `alive60 ${100*(N-d1)/N}% alive120 ${(100*(N-d1-d2)/N).toFixed(1)}% ` +
       `medianPeak ${med(peaks).toFixed(0)}% ended ${ended}/${N} ` +
       `und60Med ${und60.length?med(und60).toFixed(1):'-'} undEndMed ${med(undEnd).toFixed(1)} ` +
       `undRiseAfter60Med ${undRise.length?med(undRise).toFixed(1):'-'} ` +
@@ -107,4 +112,4 @@ for (const [name,strat] of [['idle',idle],['balanced',balanced],['stacking',stac
   }
 }
 let done=0; for(let i=0;i<200;i++){ const st=playGame('cat',balanced,5000+i); if(st.over)done++; }
-console.log(`completion: ${done}/200 games finished (share death)`);
+console.log(`completion: ${done}/200 games finished (clear or share death)`);

@@ -359,6 +359,10 @@ $('#ticker').onclick=openDrawer;
 function handleEvents(evs){
  for(const ev of evs){
   if(ev.kind==='ap'&&ev.fid===st.player)pendingApPops++; /* 计时落点+1, paint后弹 */
+  if(ev.kind==='stage'){const b=UI.stageBanner[ev.stage];
+    if(b){const el=$('#banner');el.innerHTML=`${b[0]}<small>${b[1]}</small>`;
+      el.classList.add('on');
+      cancelSchedule(bannerTimer);bannerTimer=schedule(4200,()=>el.classList.remove('on'));}}
   if(ev.kind==='warn'){document.body.classList.add('warnSky');
     const el=$('#banner');el.innerHTML=`${pickRot(WARN_BANNER)}<small>${UI.warnSmall}</small>`;
     el.classList.add('on');}
@@ -485,6 +489,12 @@ else if(stage){
    else{st.factions.rprx.support=39;st.factions.cat.support=30;
      st.factions.kt.support=20;st.undecided=11;}
    st.factions.rprx.peak=39;disp=targets();paintTop();renderCards();paused=true;}
+ if(stage==='clear'){st.t=180;st.winReason='clear';st.over=true;
+   st.factions.rprx.support=28;st.factions.cat.support=36;
+   st.factions.kt.support=31;st.undecided=5;st.factions.rprx.peak=46;
+   disp=targets();paintTop();renderCards();showResult();paused=true;}
+ if(stage==='stage2'){st.t=75;disp=targets();paintTop();renderCards();
+   handleEvents([{kind:'stage',stage:2}]);paused=true;}
  if(stage==='result'){st.t=187;st.factions.rprx.support=4.5;st.factions.cat.support=47;
    st.factions.kt.support=42;st.undecided=6.5;st.factions.rprx.peak=41;
    st.flow.rprx={out:120,toRivals:105,toUndecided:15,lateOut:70,lateToRivals:63,byRival:{cat:62,kt:43}};
