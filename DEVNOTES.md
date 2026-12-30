@@ -3,7 +3,7 @@
 > 现状（2026-12-30 晚）：实时版已接根 https://sancore.154.19.43.116.nip.io/ ，
 > 重构五模块 cfg/copy/engine/app/render，index=live 单壳，rt-engine/sim-live 与回合版已删，
 > archive/ 只 tribe/tribe-full/map/faces/style。五对基线零漂移见 refactor-acceptance.md。
-> 真机点卡不弹已定性（Takuma 二图）：输入/OPEN 逻辑对（dist0 pass、M 翻、兼容 click 无 close），断在状态→可见（S 恒 off、top 屏外）；确切抛错点已复现定案：含「睡好觉」(act:'rest') 投诉窗口 priceText 先算价后判 rest，CFG.actions 无 rest 键必抛 actionCost reading 'ap'，故窗开空底。修复已落地（diag-20261230-1959）：priceText 先判 rest、engine 认 rest 别名、openSheet 先置 on 再构造/填充、sheetHTML 分段降级、整窗兜底不空带按钮+重试、loop 对账自愈（HEAL），error 进诊断环；诊断暂留（默认隐藏、环 200、复制全缓冲）等 Takuma 真机验，过后整段删。证据与修前 FAIL/修后可见回归数字见 sheet-visible-evidence.md。
+> 真机点卡不弹已定性（Takuma 二图）：输入/OPEN 逻辑对（dist0 pass、M 翻、兼容 click 无 close），断在状态→可见（S 恒 off、top 屏外）；确切抛错点已复现定案：含「睡好觉」(act:'rest') 投诉窗口 priceText 先算价后判 rest，CFG.actions 无 rest 键必抛 actionCost reading 'ap'，故窗开空底。修复已落地并经 Takuma 真机验收（clean2004）：priceText 先判 rest、engine 认 rest 别名且未知键不抛、openSheet 先置 on 再构造/填充、sheetHTML 分段降级、整窗兜底不空带按钮+重试、loop 对账 reconcile 保留。临时诊断整删；证伪的自判 touch tap（漂移/时长）、触摸冻结布局、吸附防御一并回滚，输入只走浏览器原生 click。证据与修前 FAIL/修后可见回归数字见 sheet-visible-evidence.md。
 > 以下为开发记录（DEVNOTES 性质），历史版本描述不代表现状。
 
 网页数值模拟：选 RPRX（Xray）/ 猫は世界（sing-box）/ KT（mihomo）之一，
@@ -207,7 +207,7 @@ Hana 主导设计、Takuma 修正（简单易懂/投诉不对账/圈内口头语
   复跑 sim-live 300 局/组合：均衡中位 160/178/162 秒（2.5-4.5 分钟 ✓）、P95 225/219/183（<6 分钟 ✓），先强后挂死亡中位 116/116/131（挂后 +26/+26/+41 秒，KT 略超 30），堆功能显著短、不顾人群 41/45/48 最短；挂机 40/43/46 秒（导演首啃 25-40 秒规格所致，高于旧 30 秒锚，待裁）。截图 70-live-warn-dahui。预览 curl 200，正式版未替换。
 - 首段收紧拉回挂机锚（2026-12-30，Hana验收1/3过、挂机40/43/46不接受漂移，Takuma锚30秒）：只动首段导演啃食——首啃25-40→11-19秒、0-45秒间隔25-40→15-23、45秒内弱势加力（份额<22×3.2、<26×1.9、≥26×1），45秒后回原规格（强者加力/低×1）。纯提前或全员加力实测经冷脸级联挤压均衡（均衡RPRX跌到115-140），故按弱势分档：不操作滑下去吃满，认真打涨过26不受罚。复跑sim-live 300局/组合：挂机中位35/35/34秒（30-35 ✓，改前40/43/46）；均衡中位158/160/161秒（改前160/178/162，猫-18其余基本不变，仍2.5-4.5分钟）、P95 219/214/186（<6分钟 ✓）；先强后挂113/113/128（挂后+23/+23/+38，改前+26/+26/+41）；不顾人群35/36/35（改前41/45/48，仍与挂机同档最短）；堆功能96/98/120显著短，300/300终局，终观望残中位2.6/1.3/1.8%。预览部署curl 200（live/rt-engine/正式版均200，index.html未动sha256 c5de80f7…），本地/HKG rt-engine.js sha256一致76c22eef…，正式版未替换，待Takuma复判后替换。
 - Takuma真机复判四件+仓库两件+文案清零（2026-12-30，预览live.html，正式未替换）：
-  1 点卡不弹真根因：卡片只靠click，真手指漂移≥~15px浏览器pointercancel吞click（CDP真实触摸序列复现：漂移15/30px修前FAIL，合成click测不出）。修touchend判tap（位移<44px+时长<700ms+页面没真滚）统一覆盖卡片/仓库/按钮，触摸中冻结卡片布局，撤:active缩放，加touch-callout/user-select none。回归：plain/微移14/漂移30/边缘滑出/长按450ms/布局跳变/关菜单动画中全OPEN，漂移50/滚动80不误开。
+  1 点卡不弹当时误判为真手指漂移吞 click 并加 touchend 自判 tap+冻结布局；后经真机诊断日志证伪（dist0 pass、OPEN 已调用、断在 rest 算价抛错），clean2004 已整段回滚，输入只走原生 click。
   2/3 份额单一分账：人群矩阵IPF（行和100、每家总=三人群SEG_W加权和），饼/条/图例/总份额同源disp同tick（原总读引擎瞬时值、图例读流量、人群派生归一=三账，各群升总不升）；定向偏移加权零和+5秒衰减，三群同涨=>总必涨恒等。流量：涨0.9秒爆发+2.2秒余流（1秒内约78%可见），跌smoothstep坡最大约1.6%/秒，大事件排匀；仓库负担/资金显示限速跟随不跳。轨迹验收（908采样/15.2秒）：恒等误差7e-15，饼显示误差≤0.05（舍入），三涨窗口134个违例0，总速率涨峰+5.9%/秒跌峰-1.56%/秒，-6事件成坡。
   4 重大提醒：冷脸卡/警报或低份额木板/仓库红档=抖+红光，总份额红，解除即停，只提示哪儿着火。截图71-live-alert。
   5 仓库扫钱+过载翻倍：大扫除4⚡+钱随负担凸增ceil(1+b²/180)封顶20（b17约3/26约5/35约8/45约13），钱不够置灰；负担≥44（不进UI，红档30先预警）除大扫除外所有AP×2，睡不花AP收益不翻，大扫除豁免出口。过载仓库常驻「塞爆了，翻倍了快扫」+扫按钮高亮，解除撤。截图73-live-overload（过载价发版本8⚡/回issue8⚡/断舍离4⚡/大扫除4⚡+19💰）。
@@ -242,7 +242,7 @@ Hana 主导设计、Takuma 修正（简单易懂/投诉不对账/圈内口头语
   物品只存 nameIdx，名字查 copy；浏览器/Node 同一份。
 - app 单时钟：`app.js` 全站唯一 rAF，timescale 只一处（菜单 0.25/暂停 0/正常 1），
   dtGame 固定步长喂引擎、juice 吃同一 dtGame；schedule/nextFrame 同一时钟队列，
-  无 setTimeout/WAAPI 旁路。输入 tap 判定只翻译成 act()。
+  无 setTimeout/WAAPI 旁路。输入只走原生 click 翻译成 act()。
 - render 差分：`render.js` DOM 一次建好原地更新（条/饼/顶栏/仓库/ticker 差分），
   不每 tick innerHTML 重建；不读时钟、不拼台词、不改状态。
 - 页面对齐：live=新壳五模块；archive/ 只 tribe(+tribe-full)/map/faces/style；
@@ -259,6 +259,5 @@ Hana 主导设计、Takuma 修正（简单易懂/投诉不对账/圈内口头语
 - 390 对照（部署地址 CDP 实拍）：screenshots/76-refactor-pick、77-refactor-home
   与 77b-formal-home-compare（抽屉外一致，仅部落图标移除）、78-refactor-drawer
   （简气泡+快账+江湖快讯）、79-refactor-menu、80-refactor-result、81-refactor-tap-menu。
-  真触摸：漂移 20px 点卡 OPEN 且 timescale 0.25，解决投诉 AP 7→3、江湖 feed 正常，
-  关菜单 timescale 回 1，滚动 80px 不误开，份额恒等误差 0，控制台零错误（favicon 除外已补）。
+  点卡 OPEN 且 timescale 0.25，解决投诉 AP 7→3、江湖 feed 正常，关菜单 timescale 回 1，份额恒等误差 0，控制台零错误（favicon 除外已补）。
 - 限制：headless 摆拍+CDP 触摸不等于真机手感；正式替换等 Takuma 复判。

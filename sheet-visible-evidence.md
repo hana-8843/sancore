@@ -84,10 +84,8 @@ at Object.actionCost (engine.js:230)`。
 
 ## 4. 未定与下一步
 
-- 确切抛错点已定（rest 算价），等 Takuma 刷新根链接真机验内容齐全；
-  他的复制 error 文本仍请转来对账（应为 actionCost reading 'ap'）。
-  若仍有异，抽屉「看已缓冲」→「复制全缓冲」发回文本定案。
-- 诊断暂留（默认隐藏、环 200、复制全缓冲）；真机过后整段删诊断，
-  reconcileSheet 对账保留。
+- 确切抛错点已定（rest 算价），Takuma 已真机验收修好。
+- clean2004：诊断整删，证伪的自判 touch tap/冻结布局/吸附防御回滚，
+  输入只走原生 click；reconcileSheet 对账与分段/整窗降级保留。
 - 五对基线零漂移不变（挂 35/35/34、均衡 143/155/160、堆 95/93/115、
   不顾 35/36/35、先强 113/114/125），见 refactor-acceptance.md。

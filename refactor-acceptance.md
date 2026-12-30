@@ -14,14 +14,10 @@
 | 逃逸 escape（附） | 90/88/113s，爬出 295/294/300 | 同 | 103/96/129 → 同 | 50/51/49 | 0 |
 
 终局份额/流向账/守恒 maxDev/赠礼/冷脸/过载等全部字段逐字一致（diff 为空）。
-份额恒等式浏览器实测误差 0；真触摸漂移 20px OPEN、滚动 80px 不误开。
+份额恒等式浏览器实测误差 0；点卡 OPEN。
 
 预览 https://sancore.154.19.43.116.nip.io/live.html（390 截图 76-81）；
 Takuma 复判重构没问题，2026-12-30 正式根已替换（index=live，rt-engine/sim-live 已删）。
 注：真机点卡不弹已由 Takuma 二图定性断在状态→可见（M 翻、S 恒 off、top 屏外，
 同势关/漂移吞 click 双排除）；确切抛错点已复现定案为含 rest（睡好觉）
-投诉窗口 priceText 先算价必抛 actionCost 'ap'。修复（rest 别名、先 on、
-分段降级、兜底不空带重试、对账自愈）已落地 diag-20261230-1959，
-修前顺序模拟 FAIL（S off/off top846）与修后注入回归数字见
-sheet-visible-evidence.md。合成回归不作真机结论，等 Takuma 刷新验；
-诊断暂留（默认隐藏、环 200、复制全缓冲），真机过后删。
+投诉窗口 priceText 先算价必抛 actionCost 'ap'。修复（rest 别名、先 on、分段降级、兜底不空带重试、对账 reconcile）已落地并经 Takuma 真机验收；clean2004 临时诊断整删，证伪的自判 touch tap/冻结布局/吸附防御回滚，输入只走原生 click。

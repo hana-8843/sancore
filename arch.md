@@ -1,7 +1,7 @@
 # 《三核演义》架构/UI 微重构 — 一页结构图
 
 裁决：轻科技帧不过、不如原版 → 换皮取消，脸保留，style 下线。Takuma 原话护栏：部落移，江湖留。改架构微重构，只动结构不动长相（抽屉除外）。
-线上：https://sancore.154.19.43.116.nip.io/（Takuma 复判重构没问题，2026-12-30 根已切重构版 index=live，rt-engine/sim-live 已删；当前带临时点卡诊断日志 diag-20261230-1918，定案后删）
+线上：https://sancore.154.19.43.116.nip.io/（Takuma 复判重构没问题，2026-12-30 根已切重构版 index=live，rt-engine/sim-live 已删；clean2004 诊断已删、输入原生 click）
 
 ## 现状（施工后）
 - `index.html`=`live.html` 同一壳（CSS+结构）+ cfg/copy/engine/app/render 五模块，根已接重构版
@@ -47,7 +47,7 @@ sim.js 直读 cfg.js + engine.js 真值，无副本无覆盖（浏览器/Node同
 不顾 35/36/35 · 先强后挂 113/114/125 秒；另 escape 逃逸 295/294/300。
 重构后五对逐项对账：
 存活中位·P95·峰值·终局份额·流向账全零漂移；份额恒等式逐 tick 误差 0；
-真触摸点卡回归全 OPEN 不误开；390 宽截图与现 live 对照（抽屉外无差）。任一漂移停下查因。
+点卡回归全 OPEN；390 宽截图与现 live 对照（抽屉外无差）。任一漂移停下查因。
 
 ## 顺序（已执行）
-抽 cfg（零变模拟对）→ copy/引擎纯化（模拟对）→ 单时钟壳+渲染差分（模拟对）→ 页面收拢/archive → 五对对账零漂移 → 预览部署 390 对照 → Takuma 复判重构没问题 → 正式根已替换（rt-engine/sim-live 已删，index=live 单壳）；点卡真机仍不弹，临时诊断日志版取证中，不盲修
+抽 cfg（零变模拟对）→ copy/引擎纯化（模拟对）→ 单时钟壳+渲染差分（模拟对）→ 页面收拢/archive → 五对对账零漂移 → 预览部署 390 对照 → Takuma 复判重构没问题 → 正式根已替换（rt-engine/sim-live 已删，index=live 单壳）；点卡 rest 根因已修并经 Takuma 真机验收，诊断与证伪防御已清理

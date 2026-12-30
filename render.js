@@ -174,9 +174,7 @@ function paintWarehouse(){
   <span class="moodTag" id="wareTag"></span></div>
   <button id="sweepBtn">${UI.sweep}<small id="sweepSub"></small></button>`;
    el.onclick=openDrawer;
-   $('#sweepBtn').onclick=e=>{e.stopPropagation();
-     if(e.detail>0&&downOutside(e.currentTarget)){openDrawer();return;} /* 同红包 */
-     warehouseSweep();};
+   $('#sweepBtn').onclick=e=>{e.stopPropagation();warehouseSweep();};
    lastPileKey='';
  }
  const key=boxes+'|'+cls+'|'+Math.round((boxesF-boxes)*4);
@@ -267,13 +265,8 @@ function renderCards(bind=true){
  updateBars();
  bindPacket();
 }
-/* 浏览器触摸吸附会把按钮上方~8px的点吸附到按钮(click坐标也被改到框内),
-   只有pointerdown保留原始坐标: 记下它, 按钮点击时按原始坐标验命中,
-   视觉框外一律算点卡/点仓库, 命中不超视觉 */
-
 let lastPacket=false;
 function updateCardsDynamic(){
- if(!touchActive){ /* 触摸中冻结布局: 气泡显隐/换脸/红包增删不让手指下卡片跳高 */
  const pkt=!!st.factions[st.player].packet;
  if(pkt!==lastPacket){ /* 红包出现/消失只增删按钮, 不重建三卡丢点击 */
    lastPacket=pkt;
@@ -298,15 +291,14 @@ function updateCardsDynamic(){
    if(teaser){if(teaser.textContent!==txt)teaser.textContent=txt;
      teaser.classList.toggle('quiet',!dissatisfied(p));}
  }
- }
  updateBars();paintPie();paintWarehouse();
 }
 
 function bubbleHTML(p,b){
  const done=doneSet.has(`${win40()}:${p.id}:${b.say}`);
  let why='',price='';
- try{why=done?'':cantReason(b.act);}catch(err){diagLog('SHEET-partERR','cant '+b.act+' '+(err&&err.message||err));}
- try{price=done?'':priceText(b.act);}catch(err){diagLog('SHEET-partERR','price '+b.act+' '+(err&&err.message||err));}
+ try{why=done?'':cantReason(b.act);}catch(err){why='';}
+ try{price=done?'':priceText(b.act);}catch(err){price='';}
  return `<div class="bubble ${b.hot?'hot':''} ${done?'done':''}" data-say="${esc(b.say)}">
   <div class="say">${b.hot?`<span class="hotTag">${UI.hotTag}</span>`:''}“${done?UI.doneSay:esc(b.say)}”</div>
   <button class="fix" data-act="${b.act}" data-fix="${esc(b.fix)}" ${done||why?'disabled':''}>
@@ -315,7 +307,7 @@ function bubbleHTML(p,b){
 /* 分段降级: 任一段/任一气泡抛错只丢那段, 整窗不空(Takuma空窗教训) */
 function sheetHTML(p){
  const part=(name,fn,fb)=>{try{return fn();}
-   catch(err){diagLog('SHEET-partERR',name+' '+(err&&err.message||err));return fb;}};
+   catch(err){return fb;}};
  const mood=part('mood',()=>moodOf(p),'meh');
  const bubbles=part('complaints',()=>complaints(p).map(b=>
    part('bubble:'+b.act,()=>bubbleHTML(p,b),
@@ -397,7 +389,6 @@ function openDrawer(){
   return `<div class="kv"><span>${UI.itemKind[t]} × ${items.length}</span></div>`;
  }).join('');
  $('#drawer').innerHTML=`<button class="x" id="drawerX">✕</button>
-  <div class="diagBar"><button id="diagArmBtn" type="button">${window.diagArmLabel?window.diagArmLabel():'🎯 武装诊断'}</button><button id="diagShowBtn" type="button">看已缓冲</button></div>
   <h3>${UI.drawerTitle}</h3>
   <div class="bubbles">${bubbles.map(b=>
    `<div class="bubble"><div class="say">${esc(b)}</div></div>`).join('')}</div>
@@ -413,8 +404,6 @@ function openDrawer(){
    `<div class="${x.kind==='event'?'ev':''}">[${mmss(x.t)}] ${esc(COPY.feedText(x,CFG))}</div>`).join('')||`<div>${UI.jianghuCalm}</div>`}</div>`;
  $('#drawer').classList.add('on');
  $('#drawerX').onclick=()=>$('#drawer').classList.remove('on');
- const dab=$('#diagArmBtn');if(dab)dab.onclick=()=>window.diagArm&&window.diagArm();
- const dsb=$('#diagShowBtn');if(dsb)dsb.onclick=()=>window.diagShowBuffered&&window.diagShowBuffered();
 }
 function showBanner(type){
  const pool=BANNER[type];if(!pool)return;

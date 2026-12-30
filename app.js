@@ -217,187 +217,11 @@ function warehouseSweep(){
 }
 
 
-/* ===== 临时诊断日志(Takuma真机点卡不弹, 不盲修先取证) =====
-   默认隐藏不挡屏: 内存环形缓冲常驻记录最近200条(输入/菜单翻转/时间),
-   只存不显. 抽屉顶部小按钮避卡: [武装]后点坏卡自动带倒计时开日志截图;
-   [看已缓冲]直接显已记录的, 坏卡不用复现. 面板[复制]一键拷全缓冲文本发回,
-   免截图截断(失败卡段曾被滚出100环). 字段: M=当前菜单人群(-=没开)
-   S=sheet/scrim的on/off(抽屉开着也是off, 正常) top=sheet顶/屏高(≈屏高=屏外).
-   二图已定性断在状态→可见, 可见性修复已落地(见sheet-visible-evidence.md);
-   诊断暂留等Takuma真机验, 若仍不弹OPEN-ERR/JSERR/HEAL行抓确切抛错点.
-   真机过后整段删除. */
-const DIAG_BUILD='diag-20261230-1959';
-const DIAG_MAX=200;
-let diagSeq=0;const diagT0=performance.now();let diagLines=[];
-let diagArmed=false,diagShown=false,diagFrozen=false,diagCount=null,diagArmPending=false;
-let diagCopyMsg='📋 复制全缓冲';
-function diagEl(){let el=document.getElementById('diagLog');
- if(!el){el=document.createElement('div');el.id='diagLog';document.body.appendChild(el);}return el;}
-function diagMenu(){
- const sh=document.getElementById('sheet'),sc=document.getElementById('scrim');
- if(!sh)return 'menu:?';
- const r=sh.getBoundingClientRect();
- return `M:${cur?cur.id:'-'} S:${sh.classList.contains('on')?'on':'off'}/${sc&&sc.classList.contains('on')?'on':'off'} top:${Math.round(r.top)}/${Math.round(innerHeight)}`;
-}
-function diagTarget(t){
- if(!t||!t.tagName)return String(t);
- const card=t.closest?t.closest('.card'):null;
- if(t.id)return '#'+t.id+(t.dataset&&t.dataset.act?'['+t.dataset.act+']':'');
- if(card)return 'card:'+(card.dataset.id||'?');
- let s=t.tagName.toLowerCase();
- if(t.className&&typeof t.className==='string'&&t.className.trim())
-   s+='.'+t.className.trim().split(/\s+/)[0];
- if(t.dataset&&t.dataset.act)s+='['+t.dataset.act+']';
- return s;
-}
-function diagRender(){
- const el=diagEl();
- el.classList.toggle('show',diagShown);
- if(!diagShown)return;
- const head=diagFrozen?`DIAG ${DIAG_BUILD} 已冻结·复制或截图发回`
-   :`DIAG ${DIAG_BUILD} 截图倒计时 ${diagCount===null?'':diagCount}`;
- el.innerHTML=`<div class="diagHead"><span>${head} (环${diagLines.length}/${DIAG_MAX})</span>`
-  +`<button id="diagCopy" type="button">${diagCopyMsg}</button>`
-  +`<button id="diagClose" type="button">✕</button></div>`
-  +`<div class="diagLegend">M=菜单人群 S=sheet/scrim top=sheet顶/屏高 · 复制=全${DIAG_MAX}条文本</div>`
-  +diagLines.slice(-44).map(l=>`<div>${l.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>`).join('');
- const cb=document.getElementById('diagClose');
- if(cb)cb.onclick=()=>{diagShown=false;diagFrozen=false;diagCount=null;diagRender();};
- const cp=document.getElementById('diagCopy');
- if(cp)cp.onclick=()=>diagCopy();
-}
-function diagCopy(){
- const text=`DIAG ${DIAG_BUILD} ${new Date().toISOString()} 环${diagLines.length}/${DIAG_MAX}\n`
-  +diagLines.join('\n');
- const done=ok=>{diagCopyMsg=ok?`✅ 已复制${diagLines.length}条`:'❌ 复制失败·截图发回';
-   diagFrozen=true;diagRender();};
- if(navigator.clipboard&&navigator.clipboard.writeText){
-   navigator.clipboard.writeText(text).then(()=>done(true),()=>diagCopyFallback(text,done));
- }else diagCopyFallback(text,done);
-}
-function diagCopyFallback(text,done){
- try{
-  const ta=document.createElement('textarea');
-  ta.value=text;ta.style.cssText='position:fixed;left:0;top:0;opacity:0';
-  document.body.appendChild(ta);ta.focus();ta.select();
-  ta.setSelectionRange(0,text.length);
-  const ok=document.execCommand('copy');ta.remove();done(!!ok);
- }catch(err){done(false);}
-}
-function diagLog(kind,extra){
- const line=`#${++diagSeq} +${Math.round(performance.now()-diagT0)}ms ${kind}${extra?' '+extra:''} | ${diagMenu()}`;
- diagLines.push(line);if(diagLines.length>DIAG_MAX)diagLines=diagLines.slice(-DIAG_MAX);
- if(diagShown&&!diagFrozen)diagRender();
-}
-function diagClear(why){ /* 常驻环不清空: 只打标记, 坏卡已缓冲不用复现 */
- const ua=(navigator.userAgent.match(/(iPhone|iPad|Android|CriOS\/[\d.]+|Version\/[\d.]+|Safari\/[\d.]+|Chrome\/[\d.]+)/g)||[]).join(' ');
- diagLog('START',why+` vp:${innerWidth}x${innerHeight} dpr:${devicePixelRatio} ${ua}`);}
-function diagShow(){
- diagShown=true;diagFrozen=false;diagCount=5;diagRender();
- const step=()=>{if(!diagShown)return;
-   if(diagCount<=0){diagFrozen=true;diagRender();return;}
-   diagCount--;diagRender();schedule(1000,step);};
- schedule(1000,step);
-}
-window.diagArm=function(){
- diagArmed=!diagArmed;diagArmPending=false;
- diagLog(diagArmed?'ARM':'DISARM','');
- const d=document.getElementById('drawer');if(d)d.classList.remove('on');
- if(diagArmed){diagShown=false;diagFrozen=false;diagRender();}
-};
-window.diagShowBuffered=function(){
- diagLog('SHOW-buffered','');
- const d=document.getElementById('drawer');if(d)d.classList.remove('on');
- diagShow();
-};
-window.diagArmLabel=()=>diagArmed?'🎯 已武装·点坏卡':'🎯 武装诊断';
-function diagMaybeTrigger(e){
- if(!diagArmed||diagArmPending||diagShown)return;
- const card=e.target&&e.target.closest?e.target.closest('.card'):null;
- if(!card)return;
- diagArmPending=true;diagArmed=false;
- diagLog('ARM-trigger','card:'+(card.dataset.id||'?')+' settle1200ms');
- schedule(1200,()=>{diagArmPending=false;diagLog('ARM-reveal','');diagShow();});
-}
-function diagEvt(phase,e){
- let xy='',more='';
- const t=e.changedTouches&&e.changedTouches[0];
- if(t)xy=`@${Math.round(t.clientX)},${Math.round(t.clientY)}`;
- else if(e.clientX!==undefined)xy=`@${Math.round(e.clientX)},${Math.round(e.clientY)}`;
- if(e.pointerType)more+=` ${e.pointerType}`;
- if(e.detail!==undefined)more+=` d${e.detail}`;
- more+=` t${e.isTrusted?1:0}${e.defaultPrevented?' prev':''} sy${Math.round(scrollY)}`;
- if(e.type==='touchend'&&typeof tapRec!=='undefined'&&tapRec){
-   const tt=e.changedTouches[0];
-   const dist=Math.round(Math.hypot(tt.clientX-tapRec.x,tt.clientY-tapRec.y));
-   const dur=Date.now()-tapRec.t,dsy=Math.round(Math.abs(scrollY-tapRec.sy));
-   more+=` rec:${diagTarget(tapRec.el)} dist${dist} dur${dur} dsy${dsy} pass${dist<44&&dur<700&&dsy<6?1:0}`;
- }
- if(e.type==='click'&&typeof tapSuppressUntil!=='undefined')
-   more+=` sup${Math.max(0,tapSuppressUntil-Date.now())}`;
- diagLog(`${e.type}-${phase}`,`${diagTarget(e.target)} ${xy}${more}`);
- if(phase==='cap'&&(e.type==='pointerdown'||e.type==='touchstart'))diagMaybeTrigger(e);
-}
-for(const type of['pointerdown','pointerup','pointercancel','touchstart','touchend','touchcancel','mousedown','mouseup'])
- document.addEventListener(type,e=>diagEvt('cap',e),{capture:true,passive:true});
-document.addEventListener('click',e=>diagEvt('cap',e),true);
-document.addEventListener('click',e=>diagEvt('bub',e),false);
-document.addEventListener('transitionstart',e=>{
- if(e.target.id==='sheet')diagLog('sheet-trans-start',e.propertyName);},true);
-document.addEventListener('transitionend',e=>{
- if(e.target.id==='sheet')diagLog('sheet-trans-end',e.propertyName);},true);
-window.addEventListener('error',e=>{
- diagLog('JSERR',(e.message||'?')+' @'+(e.filename||'').split('/').pop()+':'+(e.lineno||'?'));});
-window.addEventListener('unhandledrejection',e=>{
- diagLog('JSREJ',String(e.reason&&e.reason.message||e.reason||'?'));});
-
-let lastDown=null;
-document.addEventListener('pointerdown',e=>{lastDown={x:e.clientX,y:e.clientY,t:Date.now()};},true);
-/* 真机点卡不弹根因(Takuma复判, 合成click证伪): 卡片只靠click, 真手指漂移>=~15px
-   浏览器就pointercancel并吞click(滚动接管判定), touchend还在但没人听.
-   修: touchend按位移<44px+时长<700ms+页面没真滚(scrollY变化<6)判tap, 直接触发目标click;
-   真滚动位移大/页面滚了不误开. 鼠标/笔走pointerup同容差. 随后原生click去重吞掉.
-   触摸期间冻结卡片动态布局(气泡显隐/脸/红包), 手指下不跳高. */
-let tapRec=null,tapSuppressUntil=0,touchActive=false;
-const TAP_SEL='.card,#warehouse,#ticker,button';
-document.addEventListener('touchstart',e=>{
-  touchActive=true;
-  const t=e.changedTouches[0];
-  const el=t.target.closest?t.target.closest(TAP_SEL):null;
-  tapRec=el?{el,x:t.clientX,y:t.clientY,t:Date.now(),sy:scrollY}:null;
-},{passive:true,capture:true});
-document.addEventListener('touchend',e=>{
-  touchActive=false;
-  if(!tapRec)return;
-  const t=e.changedTouches[0],r=tapRec;tapRec=null;
-  const dist=Math.hypot(t.clientX-r.x,t.clientY-r.y);
-  if(dist<44&&Date.now()-r.t<700&&Math.abs(scrollY-r.sy)<6
-     &&r.el.isConnected&&!r.el.disabled){
-    tapSuppressUntil=Date.now()+600;
-    r.el.click();
-  }
-},{passive:true,capture:true});
-document.addEventListener('touchcancel',()=>{touchActive=false;tapRec=null;},{passive:true,capture:true});
-document.addEventListener('pointerup',e=>{
-  if(e.pointerType==='touch')return; /* 触摸走touchend */
-  const el=e.target.closest?e.target.closest(TAP_SEL):null;
-  if(el&&lastDown&&Math.hypot(e.clientX-lastDown.x,e.clientY-lastDown.y)>=8
-     &&Math.hypot(e.clientX-lastDown.x,e.clientY-lastDown.y)<44&&el.isConnected&&!el.disabled){
-    tapSuppressUntil=Date.now()+600;el.click();
-  }
-},true);
-document.addEventListener('click',e=>{
-  if(e.detail>0&&Date.now()<tapSuppressUntil){e.stopPropagation();e.preventDefault();}
-},true);
-function downOutside(el){
-  if(!lastDown||Date.now()-lastDown.t>1000)return false;
-  const r=el.getBoundingClientRect();
-  return lastDown.x<r.left||lastDown.x>r.right||lastDown.y<r.top||lastDown.y>r.bottom;
-}
+/* 输入走浏览器原生 click: 不自判 tap 位移/时长, 不冻结布局, 不做吸附防御.
+   点卡不弹真根因是 rest 算价抛错(见 priceText), 漂移吞 click 假设已被真机日志证伪. */
 function bindPacket(){
  const pk=$('#packet');
  if(pk)pk.onclick=e=>{e.stopPropagation();
-   if(e.detail>0&&downOutside(pk)){openSheet('boss');return;}
    const amt=E.collectPacket(st);
    if(amt){floatNote(pk,'+'+amt+' 💰');pk.remove();lastPacket=false;
      disp={...targets(),sup:disp.sup,und:disp.und};paintTop();}};
@@ -452,40 +276,32 @@ function degradedSheetHTML(p){
 }
 function fillSheet(p){
  try{$('#sheet').innerHTML=sheetHTML(p);}
- catch(err){diagLog('OPEN-ERR',p.id+' '+(err&&err.message||err));
+ catch(err){
   try{$('#sheet').innerHTML=degradedSheetHTML(p);}
-  catch(err2){diagLog('OPEN-fillERR',p.id+' '+(err2&&err2.message||err2));
+  catch(err2){
    $('#sheet').innerHTML=`<div class="head"><div class="headTxt"><h2>${esc(p.name)}</h2></div>`
     +`<button id="sheetRetry">重试</button><button id="closeBtn">✕</button></div>`;}}
 }
 function openSheet(id){
- diagLog('OPEN-call',id+' curBefore:'+(cur?cur.id:'-'));
  cur=PEOPLE.find(p=>p.id===id);
  /* 可见性不押在内容构建上(Takuma二图: M翻了S恒off top屏外, 输入/逻辑对断在可见):
-    先把sheet/scrim置on再构造/填内容; 构造或填充抛错也保持可见+兜底+日志记错,
+    先把sheet/scrim置on再构造/填内容; 构造或填充抛错也保持可见+兜底,
     不再静默不弹. 证据与修前/修后回归见sheet-visible-evidence.md. */
  $('#sheet').classList.add('on');$('#scrim').classList.add('on');
  fillSheet(cur);
- try{bindSheet();paintTop();}catch(err){diagLog('OPEN-bindERR',id+' '+(err&&err.message||err));}
+ try{bindSheet();paintTop();}catch(err){/* 绑定失败不挡可见 */}
  const f=$('#sheetFace');
  if(f){f.classList.remove('duang');void f.offsetWidth;f.classList.add('duang');}
- diagLog('OPEN-done',id);
- schedule(480,()=>diagLog('OPEN+480ms',id));
 }
-/* 状态→可见不变式: cur有值则sheet/scrim必须on. 差分tick每帧对账,
-   谁擦了on下一帧立刻补回并记HEAL(定案后随诊断整段删HEAL日志, 对账保留). */
-let healCount=0;
+/* 状态→可见不变式: cur有值则sheet/scrim必须on. 每帧对账, 谁擦了下一帧补回. */
 function reconcileSheet(){
  if(!cur)return;
  const sh=$('#sheet'),sc=$('#scrim');
- if(sh&&!sh.classList.contains('on')){sh.classList.add('on');
-   if(++healCount<=20)diagLog('HEAL-sheet-on','cur:'+cur.id+' n'+healCount);}
+ if(sh&&!sh.classList.contains('on'))sh.classList.add('on');
  if(sc&&!sc.classList.contains('on'))sc.classList.add('on');
 }
 function closeSheet(){
- if(cur||$('#sheet').classList.contains('on'))diagLog('CLOSE-call','curBefore:'+(cur?cur.id:'-'));
  $('#sheet').classList.remove('on');$('#scrim').classList.remove('on');cur=null;
- if(diagLines.length&&diagLines[diagLines.length-1].includes('CLOSE-call'))diagLog('CLOSE-done','');
  if(started){updateCardsDynamic();paintTop();} /* 不重建三卡, 关菜单后立刻点不丢 */
 }
 $('#scrim').onclick=closeSheet;
@@ -601,7 +417,6 @@ $('#pauseBtn').onclick=()=>{
 function start(pid,seed){
  st=E.newGame(pid,seed||Date.now()%100000000);
  initFlows();disp=targets();lastEvent=null;doneSet.clear();paused=false;started=true;
- diagClear('start:'+pid);
  apShown=null;pendingApPops=0;apAnimTimers.forEach(cancelSchedule);apAnimTimers=[];lastPileKey='';
  dispBurden=null;dispFunds=null;matrixCache={key:'',m:null};
  document.body.classList.remove('pickMode','warnSky');
