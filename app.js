@@ -216,6 +216,69 @@ function warehouseSweep(){
  floatNote($('#warehouse'),`📦 -${fmt(res.cleared)}`);
 }
 
+
+/* ===== 临时诊断日志(Takuma真机点卡不弹, 不盲修先取证) =====
+   只记录不拦截: pointer/touch/mouse/click 捕获+click冒泡, tap判定,
+   openSheet/closeSheet翻转, sheet实际位置. 面板pointer-events:none.
+   Takuma点一张人物卡后截图, 一张日志定根因. 定案后整段删除. */
+const DIAG_BUILD='diag-20261230-1918';
+let diagSeq=0;const diagT0=performance.now();let diagLines=[];
+function diagEl(){let el=document.getElementById('diagLog');
+ if(!el){el=document.createElement('div');el.id='diagLog';document.body.appendChild(el);}return el;}
+function diagMenu(){
+ const sh=document.getElementById('sheet'),sc=document.getElementById('scrim');
+ if(!sh)return 'menu:?';
+ const r=sh.getBoundingClientRect();
+ return `M:${cur?cur.id:'-'} S:${sh.classList.contains('on')?'on':'off'}/${sc&&sc.classList.contains('on')?'on':'off'} top:${Math.round(r.top)}/${Math.round(innerHeight)}`;
+}
+function diagTarget(t){
+ if(!t||!t.tagName)return String(t);
+ const card=t.closest?t.closest('.card'):null;
+ if(t.id)return '#'+t.id+(t.dataset&&t.dataset.act?'['+t.dataset.act+']':'');
+ if(card)return 'card:'+(card.dataset.id||'?');
+ let s=t.tagName.toLowerCase();
+ if(t.className&&typeof t.className==='string'&&t.className.trim())
+   s+='.'+t.className.trim().split(/\s+/)[0];
+ if(t.dataset&&t.dataset.act)s+='['+t.dataset.act+']';
+ return s;
+}
+function diagLog(kind,extra){
+ const line=`#${++diagSeq} +${Math.round(performance.now()-diagT0)}ms ${kind}${extra?' '+extra:''} | ${diagMenu()}`;
+ diagLines.push(line);if(diagLines.length>18)diagLines=diagLines.slice(-18);
+ const el=diagEl();
+ el.innerHTML=`<div>DIAG ${DIAG_BUILD} 点一张人物卡后截图</div>`
+  +diagLines.map(l=>`<div>${l.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>`).join('');
+}
+function diagClear(why){diagSeq=0;diagLines=[];
+ const ua=(navigator.userAgent.match(/(iPhone|iPad|Android|CriOS\/[\d.]+|Version\/[\d.]+|Safari\/[\d.]+|Chrome\/[\d.]+)/g)||[]).join(' ');
+ diagLog('CLEAR',why+` vp:${innerWidth}x${innerHeight} dpr:${devicePixelRatio} ${ua}`);}
+function diagEvt(phase,e){
+ let xy='',more='';
+ const t=e.changedTouches&&e.changedTouches[0];
+ if(t)xy=`@${Math.round(t.clientX)},${Math.round(t.clientY)}`;
+ else if(e.clientX!==undefined)xy=`@${Math.round(e.clientX)},${Math.round(e.clientY)}`;
+ if(e.pointerType)more+=` ${e.pointerType}`;
+ if(e.detail!==undefined)more+=` d${e.detail}`;
+ more+=` t${e.isTrusted?1:0}${e.defaultPrevented?' prev':''} sy${Math.round(scrollY)}`;
+ if(e.type==='touchend'&&typeof tapRec!=='undefined'&&tapRec){
+   const tt=e.changedTouches[0];
+   const dist=Math.round(Math.hypot(tt.clientX-tapRec.x,tt.clientY-tapRec.y));
+   const dur=Date.now()-tapRec.t,dsy=Math.round(Math.abs(scrollY-tapRec.sy));
+   more+=` rec:${diagTarget(tapRec.el)} dist${dist} dur${dur} dsy${dsy} pass${dist<44&&dur<700&&dsy<6?1:0}`;
+ }
+ if(e.type==='click'&&typeof tapSuppressUntil!=='undefined')
+   more+=` sup${Math.max(0,tapSuppressUntil-Date.now())}`;
+ diagLog(`${e.type}-${phase}`,`${diagTarget(e.target)} ${xy}${more}`);
+}
+for(const type of['pointerdown','pointerup','pointercancel','touchstart','touchend','touchcancel','mousedown','mouseup'])
+ document.addEventListener(type,e=>diagEvt('cap',e),{capture:true,passive:true});
+document.addEventListener('click',e=>diagEvt('cap',e),true);
+document.addEventListener('click',e=>diagEvt('bub',e),false);
+document.addEventListener('transitionstart',e=>{
+ if(e.target.id==='sheet')diagLog('sheet-trans-start',e.propertyName);},true);
+document.addEventListener('transitionend',e=>{
+ if(e.target.id==='sheet')diagLog('sheet-trans-end',e.propertyName);},true);
+
 let lastDown=null;
 document.addEventListener('pointerdown',e=>{lastDown={x:e.clientX,y:e.clientY,t:Date.now()};},true);
 /* 真机点卡不弹根因(Takuma复判, 合成click证伪): 卡片只靠click, 真手指漂移>=~15px
@@ -303,14 +366,19 @@ function bindSheet(){
  });
 }
 function openSheet(id){
+ diagLog('OPEN-call',id+' curBefore:'+(cur?cur.id:'-'));
  cur=PEOPLE.find(p=>p.id===id);
  $('#sheet').innerHTML=sheetHTML(cur);
  $('#sheet').classList.add('on');$('#scrim').classList.add('on');
  bindSheet();paintTop();
  const f=$('#sheetFace');f.classList.remove('duang');void f.offsetWidth;f.classList.add('duang');
+ diagLog('OPEN-done',id);
+ schedule(480,()=>diagLog('OPEN+480ms',id));
 }
 function closeSheet(){
+ if(cur||$('#sheet').classList.contains('on'))diagLog('CLOSE-call','curBefore:'+(cur?cur.id:'-'));
  $('#sheet').classList.remove('on');$('#scrim').classList.remove('on');cur=null;
+ if(diagLines.length&&diagLines[diagLines.length-1].includes('CLOSE-call'))diagLog('CLOSE-done','');
  if(started){updateCardsDynamic();paintTop();} /* 不重建三卡, 关菜单后立刻点不丢 */
 }
 $('#scrim').onclick=closeSheet;
@@ -425,6 +493,7 @@ $('#pauseBtn').onclick=()=>{
 function start(pid,seed){
  st=E.newGame(pid,seed||Date.now()%100000000);
  initFlows();disp=targets();lastEvent=null;doneSet.clear();paused=false;started=true;
+ diagClear('start:'+pid);
  apShown=null;pendingApPops=0;apAnimTimers.forEach(cancelSchedule);apAnimTimers=[];lastPileKey='';
  dispBurden=null;dispFunds=null;matrixCache={key:'',m:null};
  document.body.classList.remove('pickMode','warnSky');

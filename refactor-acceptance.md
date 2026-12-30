@@ -17,4 +17,6 @@
 份额恒等式浏览器实测误差 0；真触摸漂移 20px OPEN、滚动 80px 不误开。
 
 预览 https://sancore.154.19.43.116.nip.io/live.html（390 截图 76-81）；
-正式根仍旧实时版，Takuma 复判过后替换（index=live，删 rt-engine/sim-live）。
+Takuma 复判重构没问题，2026-12-30 正式根已替换（index=live，rt-engine/sim-live 已删）。
+注：真机点卡仍不弹（按压动画播、pointer 收到，坏在开窗前），合成回归不作数；
+当前根带临时可见诊断日志 diag-20261230-1918，Takuma 点卡截图一张定根因，定案前不盲修。

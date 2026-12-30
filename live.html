@@ -265,6 +265,14 @@ body.warnSky{background:linear-gradient(#7a1020 0,#c22e33 34%,#f27059 62%,#7fae5
  text-shadow:0 2px 0 #fff3d6,0 3px 8px rgba(0,0,0,.35);pointer-events:none;
  transition:all .8s cubic-bezier(.2,1.4,.4,1)}
 .apPlus.still{transition:none}
+
+/* 临时诊断日志面板: 只看不挡, pointer-events:none, 定案后删 */
+body.pickMode #diagLog{display:none}
+#diagLog{position:fixed;left:6px;right:6px;bottom:calc(74px + env(safe-area-inset-bottom,0px));
+ z-index:999;pointer-events:none;background:rgba(0,0,0,.86);color:#b6ffb6;
+ border:2px solid #ffd75e;border-radius:10px;padding:6px 8px;
+ font:9.5px/1.4 ui-monospace,Menlo,Consolas,monospace;
+ max-height:50dvh;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
 </style>
 </head><body>
 <div id="bg"></div>
@@ -286,9 +294,10 @@ body.warnSky{background:linear-gradient(#7a1020 0,#c22e33 34%,#f27059 62%,#7fae5
 <aside id="drawer"></aside>
 <div id="pick"></div>
 <div id="result"></div>
-<script src="cfg.js"></script>
-<script src="copy.js"></script>
-<script src="engine.js"></script>
-<script src="render.js"></script>
-<script src="app.js"></script>
+<div id="diagLog">DIAG diag-20261230-1918 loading</div>
+<script src="cfg.js?v=diag1918"></script>
+<script src="copy.js?v=diag1918"></script>
+<script src="engine.js?v=diag1918"></script>
+<script src="render.js?v=diag1918"></script>
+<script src="app.js?v=diag1918"></script>
 </body></html>

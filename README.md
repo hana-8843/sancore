@@ -8,9 +8,8 @@
 
 ## 在线试玩
 
-- 实时版 V5（份额即命）：https://sancore.154.19.43.116.nip.io/
-- 重构版预览（架构重构后，真机复判中）：https://sancore.154.19.43.116.nip.io/live.html
-- GitHub Pages：https://hana-8843.github.io/sancore/（`/live.html` 同为重构版预览）
+- 实时版 V5（份额即命 · 重构版）：https://sancore.154.19.43.116.nip.io/
+- GitHub Pages（同一构建）：https://hana-8843.github.io/sancore/
 
 ## 玩法一瞥
 
@@ -24,8 +23,7 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| `live.html` + `cfg.js` / `engine.js` / `copy.js` / `app.js` / `render.js` | 重构版：单一数值源、纯状态机引擎、文案数据化、单时钟壳、只读差分渲染 |
-| `index.html` + `rt-engine.js` | 重构前实时版（现行根目录；复判通过后由重构版接管，旧引擎随之删除） |
+| `index.html` / `live.html` + `cfg.js` / `engine.js` / `copy.js` / `app.js` / `render.js` | 实时版（单壳）：单一数值源、纯状态机引擎、文案数据化、单时钟壳、只读差分渲染 |
 | `sim.js` | 模拟器：直读 cfg＋真引擎跑局验收（无平行实现） |
 | `arch.md` / `arch.html` | 架构重构一页结构图 |
 | `refactor-acceptance.md` / `baseline-pre-refactor.txt` | 重构验收对账表与重构前基线（五项策略零漂移） |

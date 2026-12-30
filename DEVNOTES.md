@@ -1,5 +1,11 @@
 # 三核演义 v1
 
+> 现状（2026-12-30 晚）：实时版已接根 https://sancore.154.19.43.116.nip.io/ ，
+> 重构五模块 cfg/copy/engine/app/render，index=live 单壳，rt-engine/sim-live 与回合版已删，
+> archive/ 只 tribe/tribe-full/map/faces/style。五对基线零漂移见 refactor-acceptance.md。
+> 真机点卡不弹取证中：根带临时可见诊断日志（diag-20261230-1918），定案后删。
+> 以下为开发记录（DEVNOTES 性质），历史版本描述不代表现状。
+
 网页数值模拟：选 RPRX（Xray）/ 猫は世界（sing-box）/ KT（mihomo）之一，
 另外两家是真按同一套规则行动的简单 AI。12 个月，支持率最高者胜。
 
