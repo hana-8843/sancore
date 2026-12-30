@@ -200,7 +200,7 @@ ui: {
   chillEscape: ['💚 群里有人理了！','💚 群里热闹起来了！','💚 有人回消息了！'],
   giftBubble: (rescue,line,gain)=>`${rescue?'🔥':'💚'} “${line}” 份额+${gain}%`,
   drawerTitle: '📣 战况', drawerQuick: '快账', drawerItems: '家底清单', drawerEmpty: '空空如也',
-  drawerYou: (emoji,name)=>`🥧 你 ${emoji} ${name} 的那块`,
+  drawerYou: ()=>`🥧 你`,
   drawerAlive: '活了 / 峰值', drawerCool: '（凉了）',
   drawerBubbleYou: v=>`你占着 ${v}%，三张脸都盯着你呢。`,
   drawerBubbleRival: (name,v)=>`隔壁 ${name} 占着 ${v}%，还在抢人。`,

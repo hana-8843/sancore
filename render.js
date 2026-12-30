@@ -87,9 +87,9 @@ function faceSVG(p,mood){
 
 function barHTML(p){
  const sh=shares(p);
- const lab=id=>id==='undecided'?UI.undecided:(id===st.player?UI.you+' ':'')+CFG.factions[id].name;
+ const lab=id=>id==='undecided'?UI.undecided:id===st.player?UI.you:CFG.factions[id].name;
  return `<div class="barWrap" data-seg="${p.id}"><div class="bar">${sh.map(s=>`<i data-id="${s.id}" class="${s.id===st.player?'me':''}" style="width:${s.v}%;background:${COL[s.id]};--segCol:${COL[s.id]}">${s.v>=11?Math.round(s.v)+'%':''}</i>`).join('')}</div>
- <div class="barLab">${sh.map(s=>`<span class="namePct ${s.id===st.player?'me':''}" data-lab="${s.id}"><span class="npName">${s.id==='undecided'?'':CFG.factions[s.id].emoji+' '}${lab(s.id)}</span><span class="npVal"><b data-val>${s.v.toFixed(1)}%</b>${s.id===st.player?'<span class="trend" data-trend></span>':''}</span></span>`).join('')}</div></div>`;
+ <div class="barLab">${sh.map(s=>`<span class="namePct ${s.id===st.player?'me':''}" data-lab="${s.id}"><span class="npName">${s.id==='undecided'||s.id===st.player?'':CFG.factions[s.id].emoji+' '}${lab(s.id)}</span><span class="npVal"><b data-val>${s.v.toFixed(1)}%</b>${s.id===st.player?'<span class="trend" data-trend></span>':''}</span></span>`).join('')}</div></div>`;
 }
 
 
@@ -409,8 +409,8 @@ function openDrawer(){
   <h3>${UI.drawerTitle}</h3>
   <div class="bubbles">${bubbles.map(b=>
    `<div class="bubble"><div class="say">${esc(b)}</div></div>`).join('')}</div>
-  <h3>${UI.drawerQuick} · ${fc.emoji} ${fc.name}</h3>
-  <div class="kv namePct me"><span class="npName">${UI.drawerYou(fc.emoji,fc.name)}</span><span class="npVal">${fmt(f.support)}%</span></div>
+  <h3>${UI.drawerQuick} · ${UI.you}</h3>
+  <div class="kv namePct me"><span class="npName">${UI.drawerYou()}</span><span class="npVal">${fmt(f.support)}%</span></div>
   <div class="kv namePct"><span class="npName">${UI.drawerAlive}</span><span class="npVal">${mmss(st.t)} · ${fmt(f.peak)}%</span></div>
   ${E.FIDS.filter(id=>id!==st.player).map(id=>`<div class="kv namePct"><span class="npName">${CFG.factions[id].emoji} ${CFG.factions[id].name}${st.factions[id].out?UI.drawerCool:''}</span><span class="npVal">${fmt(st.factions[id].support)}%</span></div>`).join('')}
   <div class="kv namePct"><span class="npName">${UI.undecided}</span><span class="npVal">${fmt(st.undecided)}%</span></div>
@@ -466,7 +466,7 @@ function showResult(){
     `<path d="${x.d}" fill="${COL[x.id]}" stroke="${x.id===st.player?'#fff8e8':'#54341a'}" stroke-width="${x.id===st.player?4.2:1.6}" style="${x.id===st.player?`filter:drop-shadow(0 0 3.5px ${COL[x.id]})`:''}"/>`).join('')}
     <circle cx="40" cy="40" r="12.5" fill="#54341a" stroke="#ffd75e" stroke-width="2"/></svg>
   <div class="pieLegend2">${slices.map(x=>
-    `<span class="namePct ${x.id===st.player?'me':''}"><span class="npName"><i style="background:${COL[x.id]}"></i>${x.id==='undecided'?UI.undecided:(x.id===st.player?UI.you+' ':'')+CFG.factions[x.id].name}</span><span class="npVal">${x.v.toFixed(1)}%</span></span>`).join('')}</div>
+    `<span class="namePct ${x.id===st.player?'me':''}"><span class="npName"><i style="background:${COL[x.id]}"></i>${x.id==='undecided'?UI.undecided:x.id===st.player?UI.you:CFG.factions[x.id].name}</span><span class="npVal">${x.v.toFixed(1)}%</span></span>`).join('')}</div>
   <p style="font-size:17px;font-weight:900;margin:10px 0 4px">${UI.resultAlive(mmss(st.t),fmt(f.peak))} · ${UI.resultScore(score)}</p>
   <p style="color:#6b6350;font-size:13px;margin:4px 0">${clear?UI.resultClearLine:eaterTxt}<br>
   ${clear?UI.resultClears(rec.clears||0):isRec?UI.resultRecord:UI.resultNear(mmss(rec.t),rec.peak)}</p>

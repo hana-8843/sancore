@@ -79,19 +79,19 @@ const CFG = {
   // 人群冷脸线(Takuma: 各家态度影响太低, 界限以下严重影响; UI零解释):
   // 任一人群份额破进线 -> 宽限4秒(脸冷饼闪) -> 第5秒生效, 份额流失每冷脸人群+0.55%/秒叠加(流失改道后冷脸是态度悬崖主罚);
   // 滞回出线=进线+2, 份额>=出线保持2秒才停罚. 进线=min(18, 开局份额-2.5), 线备案:
-  // 开局表核过——KT极客开局仅8%低于建议10, RPRX用户12.35, 猫最低22.22;
-  // 纯10线模拟均衡/堆零触发、猫/KT不顾人群不罚(态度仍不管用), 故进线按开局下修且上限18
+  // 开局表核过——K丁极客开局仅8%低于建议10, RPRY用户12.35, 犬最低22.22;
+  // 纯10线模拟均衡/堆零触发、犬/K丁不顾人群不罚(态度仍不管用), 故进线按开局下修且上限18
   // (与骂骂咧咧脸阈值18对齐, 冷脸不违和), 无人开局线下:
-  // RPRX用户9.85/11.85 极客18/20 老板17.5/19.5; 猫三人群18/20; KT用户18/20 极客5.5/7.5 老板11.5/13.5.
+  // RPRY用户9.85/11.85 极客18/20 老板17.5/19.5; 犬三人群18/20; K丁用户18/20 极客5.5/7.5 老板11.5/13.5.
   cold: { enterCap: 18, openingDrop: 2.5, exitGap: 2, grace: 4, exitHold: 2 },
   factions: {
-    rprx: { name: 'RPRX', core: 'Xray', color: '#e5484d', emoji: '🕶️', tag: '发明家',
+    rprx: { name: 'RPRY', core: 'Xray', color: '#e5484d', emoji: '🕶️', tag: '发明家',
       desc: '自研协议又快又便宜，仓库维护最重。',
       mods: { selfdevAp: -2, selfdevGain: 2.5, burdenMul: 1.3 } },
-    cat:  { name: '猫は世界', core: 'sing-box', color: '#f5a524', emoji: '🐱', tag: '全能整合',
+    cat:  { name: '犬は世界', core: 'sing-box', color: '#f5a524', emoji: '🐶', tag: '全能整合',
       desc: '兼容与平台都便宜，膨胀也最快。',
       mods: { compatAp: -1, platformAp: -1, platformGain: 0.75, burdenMul: 1.2 } },
-    kt:   { name: 'KT', core: 'mihomo', color: '#3e9b4f', emoji: '👑', tag: '客户端王',
+    kt:   { name: 'K丁', core: 'mihomo', color: '#3e9b4f', emoji: '👑', tag: '客户端王',
       desc: '广告转化高，功能落地强，自研偏弱。',
       mods: { adsMul: 1.5, featureGain: 1, burdenMul: 1.0 } },
   },
