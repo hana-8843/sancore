@@ -4,6 +4,11 @@
 > 重构五模块 cfg/copy/engine/app/render，index=live 单壳，rt-engine/sim-live 与回合版已删，
 > archive/ 只 tribe/tribe-full/map/faces/style。五对基线零漂移见 refactor-acceptance.md。
 > 真机点卡不弹已定性（Takuma 二图）：输入/OPEN 逻辑对（dist0 pass、M 翻、兼容 click 无 close），断在状态→可见（S 恒 off、top 屏外）；确切抛错点已复现定案：含「睡好觉」(act:'rest') 投诉窗口 priceText 先算价后判 rest，CFG.actions 无 rest 键必抛 actionCost reading 'ap'，故窗开空底。修复已落地并经 Takuma 真机验收（clean2004）：priceText 先判 rest、engine 认 rest 别名且未知键不抛、openSheet 先置 on 再构造/填充、sheetHTML 分段降级、整窗兜底不空带按钮+重试、loop 对账 reconcile 保留。临时诊断整删；证伪的自判 touch tap（漂移/时长）、触摸冻结布局、吸附防御一并回滚，输入只走浏览器原生 click。证据与修前 FAIL/修后可见回归数字见 sheet-visible-evidence.md。
+> 终局段（end2012，Takuma 难度随增/3 分钟必结束、Hana 不拖尾尾手术）：导演 120 秒前强度/间隔不动，
+> 120–150 强度斜率 0.35/30s、150 后 1.1/30s 无上限爬，150 起啃咬间隔收至 8–13s、180 起 6–10s；
+> 后期情报 120/150/180 三段加密（环境/围剿措辞收紧，不露数字/倒计时，无 180 硬切，份额红线仍唯一死法）。
+> 固定种子 300/组合：均衡中位 142/154/159（原 143/155/160，中位不压）、P95 189/187/174、max 198/190/181；
+> 挂机 35/35/34、先强后挂 113/114/125、堆 95/93/115、不顾 35/36/35 显著短，300/300 份额死终局。
 > 以下为开发记录（DEVNOTES 性质），历史版本描述不代表现状。
 
 网页数值模拟：选 RPRX（Xray）/ 猫は世界（sing-box）/ KT（mihomo）之一，

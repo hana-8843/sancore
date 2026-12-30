@@ -149,8 +149,9 @@ function marketFlow(st, dt){
 function directorIntensity(t){
   if (t<=45) return 1+0.3*t/45;
   if (t<=120) return 1.3+0.3*(t-45)/75;
-  if (t<=210) return 1.6+0.4*(t-120)/90;
-  return 2+0.1*(t-210)/30;
+  const D=CFG.director; /* 终局段: 120前不动, 120-150陡, 150后更陡无上限 */
+  if (t<=D.endKnee) return 1.6+D.endSlope1*(t-D.endAt)/30;
+  return 1.6+D.endSlope1*(D.endKnee-D.endAt)/30+D.endSlope2*(t-D.endKnee)/30;
 }
 function pressureShareFactor(st){
   const sup=st.factions[st.player].support;
@@ -160,8 +161,10 @@ function directorInterval(st){
   const t=st.t; let lo,hi;
   if (t<45){ lo=15; hi=23; }
   else if (t<120){ lo=18; hi=28; }
-  else if (t<210){ lo=12; hi=20; }
-  else { lo=Math.max(6,8-(t-210)/90); hi=Math.max(lo+2,14-(t-210)/60); }
+  else if (t<150){ lo=12; hi=20; }
+  else { const seg=CFG.director.endInterval.filter(s=>t>=s[0]).pop();
+    lo=seg[1]; hi=seg[2];
+    if (t>=210){ lo=Math.max(4,lo-(t-210)/60); hi=Math.max(lo+2,hi-(t-210)/45); } }
   return lo+st.rand()*(hi-lo);
 }
 function directorBite(st,events){
@@ -455,12 +458,12 @@ function step(st, dt){
   if (st.over) return events;
   st.t += dt;
 
-  if (st.pressurePhase<1 && st.t>=180){ st.pressurePhase=1;
-    events.push({kind:'pressure',phase:1});
-    pushFeed(st,[feed(st,'pressure.1',{})],'event'); }
-  if (st.pressurePhase<2 && st.t>=300){ st.pressurePhase=2;
-    events.push({kind:'pressure',phase:2});
-    pushFeed(st,[feed(st,'pressure.2',{})],'event'); }
+  /* 后期情报加密: 环境/围剿措辞随终局段收紧, 只说圈内行情不露数字/倒计时 */
+  const PRESSURE_AT=[120,150,180];
+  while (st.pressurePhase<PRESSURE_AT.length && st.t>=PRESSURE_AT[st.pressurePhase]){
+    st.pressurePhase++;
+    events.push({kind:'pressure',phase:st.pressurePhase});
+    pushFeed(st,[feed(st,'pressure.'+st.pressurePhase,{})],'event'); }
   updateCold(st, events, dt);
 
   for (const id of FIDS){ const f=st.factions[id]; if (f.out) continue;

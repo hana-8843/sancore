@@ -37,7 +37,13 @@ const CFG = {
   // 压力前线的表现层, 导演供份额保地板+匀势; 对手收益只针对玩家(+观望), 强度
   // f(玩家份额,时长): 玩家越强围剿越狠, 垫底也照样针对只是强度低. 数值不进UI.
   overloadAt: 44, // 过载阈值(不进UI)
-  director: { aiFloor: 8, rebalanceRate: 0.02, biteScale: 2.6, aiGainScale: 0.21 },
+  director: { aiFloor: 8, rebalanceRate: 0.02, biteScale: 2.6, aiGainScale: 0.21,
+    // 终局段(Takuma: 难度随时间增, 3分钟必结束, 不拖尾; Hana: 尾手术非整体):
+    // 120秒前强度/间隔一字不动(中位不压); 120后啃咬强度斜率陡增(>旧0.1/30s),
+    // 150秒膝点再陡+间隔收紧, 强度无上限爬——后期啃食速率超玩家理论回份额上限,
+    // 数学上无稳态、有界必死; 不设180硬切/不露倒计时, 份额红线仍是唯一死法.
+    endAt: 120, endSlope1: 0.35, endKnee: 150, endSlope2: 1.1, // 每30秒强度增量
+    endInterval: [[150, 8, 13], [180, 6, 10]] }, // [起始秒, 间隔lo, hi], 210后继续收至地板
   giftEvery: 22, giftShareMin: 35,
   gift: { bossCash: [20, 40], geekCut: 6, userDrift: 0.15, userDriftSec: 20 },
   // 赠礼橡皮筋B平移到份额(UI零解释): 倍率挂节奏不挂概率——
