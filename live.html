@@ -17,6 +17,12 @@ body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-ser
 @keyframes pillpop{40%{transform:scale(1.22) rotate(-2deg)}}
 #warBtn{flex:0 0 78px;width:78px;white-space:nowrap;text-align:center;margin-left:auto;background:#ffd75e;border:0;
  border-radius:9px;padding:6px 0;font-weight:900;font-size:13px;cursor:pointer;color:#4a2e1a}
+/* 仓翻常驻横幅(Takuma: 仓库小签不显眼): 顶栏下全宽入流(推开饼/脸不遮), 翻全程常驻非toast, 解除整撤 */
+#overBanner{display:none;position:relative;z-index:29;background:linear-gradient(#e5484d,#b91f27);color:#fff;
+ border-bottom:3px solid #5b1a1a;padding:9px 12px;font-size:17px;font-weight:900;text-align:center;letter-spacing:.5px;
+ text-shadow:0 1px 2px rgba(0,0,0,.45);box-shadow:0 6px 18px rgba(229,72,77,.65)}
+#overBanner.on{display:block;animation:alertshake .45s infinite}
+@media (prefers-reduced-motion:reduce){#overBanner.on{animation:none}}
 main{position:relative;z-index:1;padding:8px 12px calc(84px + env(safe-area-inset-bottom,0px))}
 #hint{text-align:center;font-size:14.5px;font-weight:900;color:#5b2d12;text-shadow:0 1px 0 #ffe9c4;margin:0 0 7px}
 .card{background:rgba(255,248,232,.96);color:#3a2410;border:3px solid #5b3a22;border-radius:18px;padding:7px 11px 8px;
@@ -279,6 +285,7 @@ body.warnSky{background:linear-gradient(#7a1020 0,#c22e33 34%,#f27059 62%,#7fae5
 </head><body>
 <div id="bg"></div>
 <header id="top"></header>
+<div id="overBanner" role="alert"></div>
 <div id="pieWrap"><svg id="pieSvg" viewBox="0 0 80 80">
 <path class="slice" id="pie-rprx" fill="#e5484d" style="--segCol:#e5484d"/><path class="slice" id="pie-cat" fill="#f08c1e" style="--segCol:#f08c1e"/>
 <path class="slice" id="pie-kt" fill="#2f9e44" style="--segCol:#2f9e44"/><path class="slice" id="pie-undecided" fill="#9a958c" style="--segCol:#9a958c"/>
@@ -296,9 +303,9 @@ body.warnSky{background:linear-gradient(#7a1020 0,#c22e33 34%,#f27059 62%,#7fae5
 <aside id="drawer"></aside>
 <div id="pick"></div>
 <div id="result"></div>
-<script src="cfg.js?v=stage2018"></script>
-<script src="copy.js?v=stage2018"></script>
-<script src="engine.js?v=stage2018"></script>
-<script src="render.js?v=stage2018"></script>
-<script src="app.js?v=stage2018"></script>
+<script src="cfg.js?v=ware2025"></script>
+<script src="copy.js?v=ware2025"></script>
+<script src="engine.js?v=ware2025"></script>
+<script src="render.js?v=ware2025"></script>
+<script src="app.js?v=ware2025"></script>
 </body></html>

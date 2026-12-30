@@ -191,6 +191,9 @@ function paintWarehouse(){
      +(frac>0.08&&boxes<24?`<span class="box ${cls}" style="transform:scaleY(${frac.toFixed(2)});transform-origin:bottom;opacity:${(0.35+0.65*frac).toFixed(2)}"></span>`:''))
      ||`<span style="font-size:12px;font-weight:800;color:#8a6a42">${UI.emptyPile}</span>`;}
  const over=E.overloaded(st,f);
+ /* 仓翻横幅: 翻全程常驻顶栏下(非toast), 解除/终局整撤; 文案用批句 wareTagOver */
+ const ob=$('#overBanner');
+ if(ob){ob.classList.toggle('on',over&&!st.over);setText(ob,UI.wareTagOver);}
  setText($('#wareWho'),over?UI.wareOver:word);
  const tag=$('#wareTag');
  tag.className='moodTag '+(over||b>=30?'m-angry':b>=16?'m-meh':'m-happy');
