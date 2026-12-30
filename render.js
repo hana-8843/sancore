@@ -3,6 +3,10 @@
 // 不拼台词(查 copy.js), 不改引擎状态. 状态/别名由 app.js 共享上下文提供.
 'use strict';
 const setText=(el,v)=>{if(el&&el.textContent!==String(v))el.textContent=v;};
+/* 价格含免单划线 <s> 标签(copy.freePrice), 必须 innerHTML 渲染;
+   textContent 会把标签原文露出(Takuma 仓库大扫按钮 <s>4⚡</s> 病根).
+   priceText 全部消费方: 气泡/降级窗走 innerHTML 模板本就正常, 仓库 sweepSub 此处修. */
+const setHTML=(el,v)=>{if(el&&el.innerHTML!==String(v))el.innerHTML=v;};
 function initShell(){
  setText($('#pieLab'),UI.pieLab);setText($('#hint'),UI.hint);
  setText($('#pauseBtn'),UI.pause);
@@ -201,7 +205,7 @@ function paintWarehouse(){
  el.classList.toggle('alert',b>=30); /* 仓库红档抖+红光, 扫回红档下即停 */
  $('#sweepBtn').disabled=!!why;
  $('#sweepBtn').classList.toggle('sweepHot',over&&!why); /* 过载高亮扫解, 解除撤 */
- setText($('#sweepSub'),why===UI.cant.refactor?why:priceText('refactor'));
+ setHTML($('#sweepSub'),why===UI.cant.refactor?why:priceText('refactor'));
 }
 
 function apDisplayVal(){return apShown!==null?apShown:st.factions[st.player].ap;}

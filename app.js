@@ -462,9 +462,10 @@ else if(stage){
  if(stage==='pie'){st.factions.rprx.support=8.5;st.factions.cat.support=42;
    st.factions.kt.support=43;st.undecided=6.5;st.factions.rprx.peak=41;
    disp=targets();paintTop();renderCards();paused=true;}
- if(stage==='warehouse'||stage==='waregif'){
-   const fr=stage==='warehouse'?0:Math.min(3,Math.max(0,parseInt(new URLSearchParams(location.search).get('f')||'0')));
+ if(stage==='warehouse'||stage==='waregif'||stage==='warefree'){
+   const fr=stage==='waregif'?Math.min(3,Math.max(0,parseInt(new URLSearchParams(location.search).get('f')||'0'))):0;
    const f=st.factions.rprx;f.burdenAdj+=[34,26,18,10][fr];f.ap=10-fr*2;
+   if(stage==='warefree')f.freeNext=true; /* 免单划线帧: 大扫按钮 <s>原价</s> 极客请客免单 */
    lastPileKey='';disp=targets();paintTop();renderCards();
    if(fr>0)floatNote($('#warehouse'),'📦 -8');
    paused=true;}
