@@ -218,11 +218,12 @@ function warehouseSweep(){
 
 
 /* ===== 临时诊断日志(Takuma真机点卡不弹, 不盲修先取证) =====
-   只记录不拦截: pointer/touch/mouse/click 捕获+click冒泡, tap判定,
-   openSheet/closeSheet翻转, sheet实际位置. 面板pointer-events:none.
-   Takuma点一张人物卡后截图, 一张日志定根因. 定案后整段删除. */
-const DIAG_BUILD='diag-20261230-1918';
+   默认隐藏不挡屏: 内存环形缓冲常驻记录最近100条(输入/菜单翻转/时间),
+   只存不显. 抽屉顶部小按钮避卡: [武装]后点坏卡自动带倒计时开日志截图;
+   [看已缓冲]直接显已记录的, 坏卡不用复现. 定案后整段删除. */
+const DIAG_BUILD='diag-20261230-1923';
 let diagSeq=0;const diagT0=performance.now();let diagLines=[];
+let diagArmed=false,diagShown=false,diagFrozen=false,diagCount=null,diagArmPending=false;
 function diagEl(){let el=document.getElementById('diagLog');
  if(!el){el=document.createElement('div');el.id='diagLog';document.body.appendChild(el);}return el;}
 function diagMenu(){
@@ -242,16 +243,53 @@ function diagTarget(t){
  if(t.dataset&&t.dataset.act)s+='['+t.dataset.act+']';
  return s;
 }
+function diagRender(){
+ const el=diagEl();
+ el.classList.toggle('show',diagShown);
+ if(!diagShown)return;
+ const head=diagFrozen?`DIAG ${DIAG_BUILD} 已冻结·截图发回`
+   :`DIAG ${DIAG_BUILD} 截图倒计时 ${diagCount===null?'':diagCount}`;
+ el.innerHTML=`<div class="diagHead"><span>${head} (环${diagLines.length}/100)</span>`
+  +`<button id="diagClose" type="button">✕</button></div>`
+  +diagLines.slice(-44).map(l=>`<div>${l.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>`).join('');
+ const cb=document.getElementById('diagClose');
+ if(cb)cb.onclick=()=>{diagShown=false;diagFrozen=false;diagCount=null;diagRender();};
+}
 function diagLog(kind,extra){
  const line=`#${++diagSeq} +${Math.round(performance.now()-diagT0)}ms ${kind}${extra?' '+extra:''} | ${diagMenu()}`;
- diagLines.push(line);if(diagLines.length>18)diagLines=diagLines.slice(-18);
- const el=diagEl();
- el.innerHTML=`<div>DIAG ${DIAG_BUILD} 点一张人物卡后截图</div>`
-  +diagLines.map(l=>`<div>${l.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>`).join('');
+ diagLines.push(line);if(diagLines.length>100)diagLines=diagLines.slice(-100);
+ if(diagShown&&!diagFrozen)diagRender();
 }
-function diagClear(why){diagSeq=0;diagLines=[];
+function diagClear(why){ /* 常驻环不清空: 只打标记, 坏卡已缓冲不用复现 */
  const ua=(navigator.userAgent.match(/(iPhone|iPad|Android|CriOS\/[\d.]+|Version\/[\d.]+|Safari\/[\d.]+|Chrome\/[\d.]+)/g)||[]).join(' ');
- diagLog('CLEAR',why+` vp:${innerWidth}x${innerHeight} dpr:${devicePixelRatio} ${ua}`);}
+ diagLog('START',why+` vp:${innerWidth}x${innerHeight} dpr:${devicePixelRatio} ${ua}`);}
+function diagShow(){
+ diagShown=true;diagFrozen=false;diagCount=5;diagRender();
+ const step=()=>{if(!diagShown)return;
+   if(diagCount<=0){diagFrozen=true;diagRender();return;}
+   diagCount--;diagRender();schedule(1000,step);};
+ schedule(1000,step);
+}
+window.diagArm=function(){
+ diagArmed=!diagArmed;diagArmPending=false;
+ diagLog(diagArmed?'ARM':'DISARM','');
+ const d=document.getElementById('drawer');if(d)d.classList.remove('on');
+ if(diagArmed){diagShown=false;diagFrozen=false;diagRender();}
+};
+window.diagShowBuffered=function(){
+ diagLog('SHOW-buffered','');
+ const d=document.getElementById('drawer');if(d)d.classList.remove('on');
+ diagShow();
+};
+window.diagArmLabel=()=>diagArmed?'🎯 已武装·点坏卡':'🎯 武装诊断';
+function diagMaybeTrigger(e){
+ if(!diagArmed||diagArmPending||diagShown)return;
+ const card=e.target&&e.target.closest?e.target.closest('.card'):null;
+ if(!card)return;
+ diagArmPending=true;diagArmed=false;
+ diagLog('ARM-trigger','card:'+(card.dataset.id||'?')+' settle1200ms');
+ schedule(1200,()=>{diagArmPending=false;diagLog('ARM-reveal','');diagShow();});
+}
 function diagEvt(phase,e){
  let xy='',more='';
  const t=e.changedTouches&&e.changedTouches[0];
@@ -269,6 +307,7 @@ function diagEvt(phase,e){
  if(e.type==='click'&&typeof tapSuppressUntil!=='undefined')
    more+=` sup${Math.max(0,tapSuppressUntil-Date.now())}`;
  diagLog(`${e.type}-${phase}`,`${diagTarget(e.target)} ${xy}${more}`);
+ if(phase==='cap'&&(e.type==='pointerdown'||e.type==='touchstart'))diagMaybeTrigger(e);
 }
 for(const type of['pointerdown','pointerup','pointercancel','touchstart','touchend','touchcancel','mousedown','mouseup'])
  document.addEventListener(type,e=>diagEvt('cap',e),{capture:true,passive:true});

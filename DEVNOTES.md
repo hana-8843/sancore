@@ -3,7 +3,7 @@
 > 现状（2026-12-30 晚）：实时版已接根 https://sancore.154.19.43.116.nip.io/ ，
 > 重构五模块 cfg/copy/engine/app/render，index=live 单壳，rt-engine/sim-live 与回合版已删，
 > archive/ 只 tribe/tribe-full/map/faces/style。五对基线零漂移见 refactor-acceptance.md。
-> 真机点卡不弹取证中：根带临时可见诊断日志（diag-20261230-1918），定案后删。
+> 真机点卡不弹取证中：根带临时诊断日志（diag-20261230-1923）：默认隐藏不挡屏，内存环常驻最近100条只存不显；抽屉顶小按钮[武装诊断]/[看已缓冲]避卡，武装后点坏卡带倒计时开日志冻结截图，已缓冲不用复现。定案后删，日志前不修点卡逻辑。
 > 以下为开发记录（DEVNOTES 性质），历史版本描述不代表现状。
 
 网页数值模拟：选 RPRX（Xray）/ 猫は世界（sing-box）/ KT（mihomo）之一，

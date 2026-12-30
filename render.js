@@ -387,6 +387,7 @@ function openDrawer(){
   return `<div class="kv"><span>${UI.itemKind[t]} × ${items.length}</span></div>`;
  }).join('');
  $('#drawer').innerHTML=`<button class="x" id="drawerX">✕</button>
+  <div class="diagBar"><button id="diagArmBtn" type="button">${window.diagArmLabel?window.diagArmLabel():'🎯 武装诊断'}</button><button id="diagShowBtn" type="button">看已缓冲</button></div>
   <h3>${UI.drawerTitle}</h3>
   <div class="bubbles">${bubbles.map(b=>
    `<div class="bubble"><div class="say">${esc(b)}</div></div>`).join('')}</div>
@@ -402,6 +403,8 @@ function openDrawer(){
    `<div class="${x.kind==='event'?'ev':''}">[${mmss(x.t)}] ${esc(COPY.feedText(x,CFG))}</div>`).join('')||`<div>${UI.jianghuCalm}</div>`}</div>`;
  $('#drawer').classList.add('on');
  $('#drawerX').onclick=()=>$('#drawer').classList.remove('on');
+ const dab=$('#diagArmBtn');if(dab)dab.onclick=()=>window.diagArm&&window.diagArm();
+ const dsb=$('#diagShowBtn');if(dsb)dsb.onclick=()=>window.diagShowBuffered&&window.diagShowBuffered();
 }
 function showBanner(type){
  const pool=BANNER[type];if(!pool)return;

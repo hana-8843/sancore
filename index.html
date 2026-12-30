@@ -266,13 +266,21 @@ body.warnSky{background:linear-gradient(#7a1020 0,#c22e33 34%,#f27059 62%,#7fae5
  transition:all .8s cubic-bezier(.2,1.4,.4,1)}
 .apPlus.still{transition:none}
 
-/* 临时诊断日志面板: 只看不挡, pointer-events:none, 定案后删 */
-body.pickMode #diagLog{display:none}
-#diagLog{position:fixed;left:6px;right:6px;bottom:calc(74px + env(safe-area-inset-bottom,0px));
- z-index:999;pointer-events:none;background:rgba(0,0,0,.86);color:#b6ffb6;
+/* 临时诊断日志: 默认隐藏不挡屏, 武装/看已缓冲才显; 抽屉顶小按钮避卡 */
+#diagLog{display:none}
+#diagLog.show{position:fixed;left:6px;right:6px;top:calc(52px + env(safe-area-inset-top,0px));
+ bottom:calc(74px + env(safe-area-inset-bottom,0px));
+ z-index:999;pointer-events:none;background:rgba(0,0,0,.92);color:#b6ffb6;
  border:2px solid #ffd75e;border-radius:10px;padding:6px 8px;
  font:9.5px/1.4 ui-monospace,Menlo,Consolas,monospace;
- max-height:50dvh;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+ overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+#diagLog .diagHead{display:flex;justify-content:space-between;align-items:center;
+ color:#ffd75e;font-weight:900;font-size:11px;margin-bottom:2px}
+#diagClose{pointer-events:auto;background:#ffd75e;color:#000;border:0;border-radius:6px;
+ width:26px;height:22px;font-weight:900;cursor:pointer;flex:none}
+.diagBar{display:flex;gap:6px;margin:0 36px 4px 0}
+.diagBar button{flex:1;background:#2c1a0e;color:#ffd75e;border:2px solid #ffd75e;
+ border-radius:8px;padding:5px 4px;font-size:12px;font-weight:900;cursor:pointer}
 </style>
 </head><body>
 <div id="bg"></div>
@@ -294,10 +302,10 @@ body.pickMode #diagLog{display:none}
 <aside id="drawer"></aside>
 <div id="pick"></div>
 <div id="result"></div>
-<div id="diagLog">DIAG diag-20261230-1918 loading</div>
-<script src="cfg.js?v=diag1918"></script>
-<script src="copy.js?v=diag1918"></script>
-<script src="engine.js?v=diag1918"></script>
-<script src="render.js?v=diag1918"></script>
-<script src="app.js?v=diag1918"></script>
+<div id="diagLog"></div>
+<script src="cfg.js?v=diag1923"></script>
+<script src="copy.js?v=diag1923"></script>
+<script src="engine.js?v=diag1923"></script>
+<script src="render.js?v=diag1923"></script>
+<script src="app.js?v=diag1923"></script>
 </body></html>
