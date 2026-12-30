@@ -37,10 +37,13 @@ main{position:relative;z-index:1;padding:8px 12px calc(84px + env(safe-area-inse
 .bar i{display:flex;align-items:center;justify-content:center;height:100%;font-style:normal;font-size:10.5px;font-weight:900;
  color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.45);white-space:nowrap;overflow:hidden}
 .barWrap{position:relative}
-.bar i.live{filter:brightness(1.45) saturate(1.35)}
-/* 自己份额强调: 玩家段常驻粗描+本色轻外发, 不闪(撤shareGlow闪烁) */
+/* 自己份额强调(Takuma: 三条描光玩常闪): me静态挂载粗描+本色轻外发, tick不摘挂class
+   (旧live亮度类随份额变动反复摘挂=闪源, 已撤); 只卡条初挂脉冲一次, 后恒定 */
 .bar i.me{position:relative;z-index:2;
  box-shadow:inset 0 0 0 2.5px #fff8e8,inset 0 0 0 4.5px rgba(58,36,16,.55),0 0 7px 1px var(--segCol)}
+.card .bar i.me{animation:mepulse .9s ease-out 1}
+@keyframes mepulse{45%{box-shadow:inset 0 0 0 2.5px #fff8e8,inset 0 0 0 4.5px rgba(58,36,16,.55),0 0 16px 5px var(--segCol)}}
+@media (prefers-reduced-motion:reduce){.card .bar i.me{animation:none}}
 .barWrap.hit .bar{animation:barhit .5s cubic-bezier(.2,2.2,.4,1)}
 @keyframes barhit{35%{transform:scale(1.025,1.4)}}
 .barLab .trend{font-weight:900;margin-left:2px}
@@ -94,10 +97,16 @@ main{position:relative;z-index:1;padding:8px 12px calc(84px + env(safe-area-inse
 #endBtn{pointer-events:auto;background:linear-gradient(#e5484d,#c22e33);color:#fff;border:3px solid #5b1a1a;border-radius:16px;
  padding:13px 18px;font-size:16.5px;font-weight:900;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.45);white-space:nowrap}
 #endBtn:disabled{opacity:.45}
-#banner{position:fixed;left:10px;right:10px;top:190px;z-index:45;pointer-events:none; /* 非交互浮层不吞卡片点击(Takuma点群体卡住根因) */background:linear-gradient(rgba(229,72,77,.97),rgba(185,31,39,.97));color:#fff;
+/* 弹通知统一钉顶(Takuma: 事件横/预警/赠礼气泡随滚飘): #notify fixed锚视顶下沿(粘性顶栏+饼板下),
+   独立于滚动一顶一位置; 层在内容上、scrim(48)/sheet(50)下; 非交互不吞卡片点击。
+   仓翻横幅#overBanner入流推开是故意, 不入此层不动 */
+#notify{position:fixed;left:10px;right:10px;top:190px;z-index:45;pointer-events:none;
+ display:flex;flex-direction:column;gap:8px}
+#banner{position:relative;pointer-events:none;background:linear-gradient(rgba(229,72,77,.97),rgba(185,31,39,.97));color:#fff;
  border:3px solid #5b1a1a;border-radius:16px;padding:10px 14px;font-weight:900;font-size:16px;text-align:center;
- box-shadow:0 10px 26px rgba(0,0,0,.5);transform:translateY(-220%);visibility:hidden;transition:transform .45s cubic-bezier(.2,1.6,.4,1),visibility 0s .45s}
-#banner.on{transform:none;visibility:visible;transition:transform .45s cubic-bezier(.2,1.6,.4,1)}
+ box-shadow:0 10px 26px rgba(0,0,0,.5);display:none}
+#banner.on{display:block;animation:notifyIn .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes notifyIn{from{transform:translateY(-18px) scale(.97);opacity:0}}
 #banner small{display:block;font-size:12.5px;font-weight:700;opacity:.92;margin-top:2px}
 #scrim{position:fixed;inset:0;background:rgba(40,20,5,.55);z-index:48;opacity:0;pointer-events:none;transition:opacity .3s}
 #scrim.on{opacity:1;pointer-events:auto}
@@ -265,13 +274,13 @@ body.pickMode main,body.pickMode #top,body.pickMode #pieWrap,body.pickMode #bott
 #sweepBtn:disabled{background:#c9bda6;border-color:#8a7a5c;box-shadow:0 4px 0 #8a7a5c;cursor:default}
 #sweepBtn.sweepHot{animation:sweephot .5s infinite alternate;border-color:#fff}
 @keyframes sweephot{from{box-shadow:0 4px 0 #5b1a1a,0 0 0 rgba(255,45,45,0)}to{box-shadow:0 4px 0 #5b1a1a,0 0 20px rgba(255,45,45,.95);transform:scale(1.06)}}
-.chillBubble{position:fixed;z-index:44;pointer-events:none;max-width:calc(100vw - 36px);background:#eaf4fb;color:#33526b;border:2.5px solid #5b8fb9;border-radius:14px;padding:7px 11px;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.3);animation:bpop .55s cubic-bezier(.2,2.4,.4,1)}
+.chillBubble{position:relative;pointer-events:none;text-align:center;background:#eaf4fb;color:#33526b;border:2.5px solid #5b8fb9;border-radius:14px;padding:7px 11px;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.3);animation:bpop .55s cubic-bezier(.2,2.4,.4,1);transition:opacity .5s,transform .5s}
 body.warnSky{background:linear-gradient(#7a1020 0,#c22e33 34%,#f27059 62%,#7fae5a 62.2%,#5d8f43 100%)}
 #pauseBtn{pointer-events:auto;background:linear-gradient(#5b3a22,#4a2e1a);color:#ffd75e;border:3px solid #2c1a0e;border-radius:16px;padding:13px 16px;font-size:16px;font-weight:900;cursor:pointer;white-space:nowrap}
 #packet{position:absolute;left:8px;bottom:8px;z-index:5;background:linear-gradient(#e5484d,#b91f27);color:#fff;border:3px solid #ffd75e;border-radius:16px;padding:10px 12px;font-weight:900;font-size:15px;cursor:pointer;animation:packetglow .8s infinite alternate} /* 不用缩放动画: 命中区恒等于视觉框, 不扩张吞卡片点击 */
 @keyframes packetglow{from{box-shadow:0 0 0 rgba(255,215,94,0)}to{box-shadow:0 0 16px rgba(255,215,94,.95)}}
-.aiBubble{position:fixed;z-index:44;pointer-events:none;max-width:calc(100vw - 36px);background:#fff;color:#3a2410;border:2.5px solid #3a2410;border-radius:14px;padding:7px 11px;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.35);transition:all .5s}
-.praise{position:fixed;z-index:44;pointer-events:none;max-width:calc(100vw - 36px);background:#e9f7ec;color:#1e6b2e;border:2.5px solid #2f9e44;border-radius:14px;padding:7px 11px;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.3);animation:bpop .55s cubic-bezier(.2,2.4,.4,1)}
+.aiBubble{position:relative;pointer-events:none;text-align:center;background:#fff;color:#3a2410;border:2.5px solid #3a2410;border-radius:14px;padding:7px 11px;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.35);animation:bpop .55s cubic-bezier(.2,2.4,.4,1);transition:opacity .5s,transform .5s}
+.praise{position:relative;pointer-events:none;text-align:center;background:#e9f7ec;color:#1e6b2e;border:2.5px solid #2f9e44;border-radius:14px;padding:7px 11px;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.3);animation:bpop .55s cubic-bezier(.2,2.4,.4,1);transition:opacity .5s,transform .5s}
 #speedTag{font-size:11px;color:#ffe9c4;font-weight:800}
 @media (max-width:340px){#top b{font-size:13px}.pill{padding:2px 6px;font-size:11.5px}#warBtn{flex-basis:62px;width:62px}}
 /* AP离散: 整数计数 + 计时细丝(攒向下一个+1, 满格暂停变灰) + 落点⚡️+1浮弹 */
@@ -298,7 +307,7 @@ body.warnSky{background:linear-gradient(#7a1020 0,#c22e33 34%,#f27059 62%,#7fae5
 <div id="pieShare" class="namePct"><span class="npName"></span><span class="npVal">25%</span></div>
 <div id="clock"></div><div id="stageBar"><i><b></b></i><i><b></b></i><i><b></b></i></div>
 <div id="pieLegend"></div></div></div>
-<div id="banner"></div>
+<div id="notify"><div id="banner"></div></div>
 <main><div id="hint"></div><div id="cards"></div><div id="warehouse"></div></main>
 <div id="bottom"><div id="ticker"></div><button id="pauseBtn"></button></div>
 <div id="scrim"></div>
@@ -306,9 +315,9 @@ body.warnSky{background:linear-gradient(#7a1020 0,#c22e33 34%,#f27059 62%,#7fae5
 <aside id="drawer"></aside>
 <div id="pick"></div>
 <div id="result"></div>
-<script src="cfg.js?v=ware2031"></script>
-<script src="copy.js?v=ware2031"></script>
-<script src="engine.js?v=ware2031"></script>
-<script src="render.js?v=ware2031"></script>
-<script src="app.js?v=ware2031"></script>
+<script src="cfg.js?v=pin2036"></script>
+<script src="copy.js?v=pin2036"></script>
+<script src="engine.js?v=pin2036"></script>
+<script src="render.js?v=pin2036"></script>
+<script src="app.js?v=pin2036"></script>
 </body></html>
