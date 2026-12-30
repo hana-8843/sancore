@@ -8,9 +8,9 @@
 
 ## 在线试玩
 
-- 正式版（三人物 · 回合制）：https://sancore.154.19.43.116.nip.io/
 - 实时版 V5（份额即命）：https://sancore.154.19.43.116.nip.io/live.html
-- GitHub Pages：https://hana-8843.github.io/sancore/
+- GitHub Pages（同为实时版 V5）：https://hana-8843.github.io/sancore/
+- 回合制正式版：https://sancore.154.19.43.116.nip.io/
 
 ## 玩法一瞥
 
@@ -24,10 +24,9 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| `index.html` + `engine.js` | 正式版：三人物投诉版（回合制） |
-| `live.html` + `rt-engine.js` | 实时版 V5：份额即命、围剿导演、橡皮筋赠礼 |
+| `index.html` / `live.html` + `rt-engine.js` | 实时版 V5：份额即命、围剿导演、橡皮筋赠礼（仓库根目录入口即此版） |
+| `turn.html` + `engine.js` | 三人物投诉版（回合制，HKG 正式版） |
 | `sim.js` / `sim-live.js` | 平衡模拟脚本（无头跑局验收数值） |
-| `turn.html` | 回合制备份（与正式版同源） |
 | `tribe-full.html` | 历史版本：部落大陆全流程 |
 | `map.html` | 历史版本：地图指挥版 |
 | `faces.html` / `tribe.html` | 历史风格帧预览（摆拍演示数据） |

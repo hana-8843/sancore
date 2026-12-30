@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>三核演义 · 大家都在骂什么</title>
+<title>三核演义 · 实时版（份额就是命）</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#fff;touch-action:manipulation;
@@ -16,31 +16,69 @@ body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-ser
 @keyframes pillpop{40%{transform:scale(1.22) rotate(-2deg)}}
 #warBtn{flex:0 0 78px;width:78px;white-space:nowrap;text-align:center;margin-left:auto;background:#ffd75e;border:0;
  border-radius:9px;padding:6px 0;font-weight:900;font-size:13px;cursor:pointer;color:#4a2e1a}
-main{position:relative;z-index:1;padding:10px 12px calc(84px + env(safe-area-inset-bottom,0px))}
-#hint{text-align:center;font-size:16.5px;font-weight:900;color:#5b2d12;text-shadow:0 1px 0 #ffe9c4;margin:2px 0 10px}
-.card{background:rgba(255,248,232,.96);color:#3a2410;border:3px solid #5b3a22;border-radius:20px;padding:9px 12px 10px;
- margin-bottom:11px;box-shadow:0 8px 20px rgba(90,45,10,.35);cursor:pointer;position:relative}
-.card:active{transform:scale(.985)}
+main{position:relative;z-index:1;padding:8px 12px calc(84px + env(safe-area-inset-bottom,0px))}
+#hint{text-align:center;font-size:14.5px;font-weight:900;color:#5b2d12;text-shadow:0 1px 0 #ffe9c4;margin:0 0 7px}
+.card{background:rgba(255,248,232,.96);color:#3a2410;border:3px solid #5b3a22;border-radius:18px;padding:7px 11px 8px;
+ margin-bottom:8px;box-shadow:0 8px 20px rgba(90,45,10,.35);cursor:pointer;position:relative}
+.card:active{filter:brightness(.97)} /* 不用缩放: 几何收缩会让手指下命中目标漂移丢click */
+.card,#warehouse,button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.card>*{pointer-events:none} /* 卡片单一命中目标: 脸/气泡重渲染换子节点不丢点击 */
+.card>#packet{pointer-events:auto}
+#warehouse>*{pointer-events:none}
+#warehouse>#sweepBtn{pointer-events:auto}
 .bar{display:flex;height:19px;border-radius:999px;overflow:hidden;border:2px solid #5b3a22;background:#999}
 .bar i{display:flex;align-items:center;justify-content:center;height:100%;font-style:normal;font-size:10.5px;font-weight:900;
- color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.45);white-space:nowrap;overflow:hidden;transition:width .9s cubic-bezier(.2,.9,.3,1)}
-.barLab{display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:#7a5a34;margin:2px 2px 4px}
+ color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.45);white-space:nowrap;overflow:hidden}
+.barWrap{position:relative}
+.bar i.live{filter:brightness(1.45) saturate(1.35)}
+/* 自己份额强调: 玩家段常驻粗描+本色轻外发, 不闪(撤shareGlow闪烁) */
+.bar i.me{position:relative;z-index:2;
+ box-shadow:inset 0 0 0 2.5px #fff8e8,inset 0 0 0 4.5px rgba(58,36,16,.55),0 0 7px 1px var(--segCol)}
+.barWrap.hit .bar{animation:barhit .5s cubic-bezier(.2,2.2,.4,1)}
+@keyframes barhit{35%{transform:scale(1.025,1.4)}}
+.barLab .trend{font-weight:900;margin-left:2px}
+.barLab .trend.up{color:#2f9e44}.barLab .trend.down{color:#c22e33}
+.flyChip{position:fixed;z-index:62;background:#fff;border:2.5px solid #2f9e44;color:#1e6b2e;border-radius:999px;padding:4px 11px;font-weight:900;font-size:13px;pointer-events:none;max-width:72vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 8px 20px rgba(0,0,0,.35);will-change:transform,opacity}
+#sheet .headTxt{transition:opacity .22s ease,transform .22s ease}
+#sheet.yieldHead .headTxt{opacity:.08;transform:translateY(-7px)}
+/* 名字+百分比统一两行定高(Takuma: 一行写不下两行跳): 名字一行/百分比一行,
+   位数变化只改数字宽不换行不跳高; 三人群条/饼木图例/抽屉/结算同型全用 */
+.namePct{display:flex;flex-direction:column;justify-content:center;height:30px;line-height:1.3;min-width:0}
+.namePct .npName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.namePct .npVal{white-space:nowrap;font-variant-numeric:tabular-nums}
+.namePct .trend{display:inline-block;width:12px;margin-left:1px}
+.barLab{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+ font-size:10.5px;font-weight:800;color:#7a5a34;margin:2px 2px 4px}
+.barLab .namePct{height:40px} /* 定高容纳玩家放大字, 两行零重排 */
+.barLab .namePct.me{font-size:14.7px;font-weight:900} /* 玩家名字+份额约1.4倍 */
+.barLab .namePct:nth-child(2),.barLab .namePct:nth-child(3){align-items:center;text-align:center}
+.barLab .namePct:last-child{align-items:flex-end;text-align:right}
 .barLab .me{color:#c22e33}
 .row{display:flex;gap:10px;align-items:center}
-.face{flex:0 0 128px;width:128px;height:128px}
+.face{flex:0 0 72px;width:72px;height:72px}
 .face svg{width:100%;height:100%;display:block;overflow:visible}
 .face.duang svg{animation:duang .55s cubic-bezier(.2,2.4,.4,1)}
 @keyframes duang{30%{transform:scale(1.14,.82) rotate(-2deg)}55%{transform:scale(.9,1.12) rotate(2deg)}75%{transform:scale(1.05,.96)}}
 .info{flex:1;min-width:0}
-.info h2{margin:0;font-size:21px;line-height:1.15}
+.info h2{margin:0;font-size:18px;line-height:1.15}
 .info .who{font-size:12px;font-weight:800;color:#8a6a42;margin:1px 0 6px}
-.teaser{position:relative;background:#fff;border:2.5px solid #3a2410;border-radius:14px;padding:7px 10px;
- font-size:15px;font-weight:800;line-height:1.3}
+.teaser{position:relative;background:#fff;border:2.5px solid #3a2410;border-radius:14px;padding:6px 10px;
+ font-size:14px;font-weight:800;line-height:1.3}
+.teaser.quiet{display:none} /* 满意安静: 不冒泡, 只有不满意才出牢骚卡片信号 */
 .teaser:before{content:"";position:absolute;left:-11px;top:16px;border:6px solid transparent;border-right:8px solid #3a2410}
 .teaser:after{content:"";position:absolute;left:-6px;top:17.5px;border:4.5px solid transparent;border-right:6px solid #fff}
-.moodTag{display:inline-block;margin-top:7px;font-size:11.5px;font-weight:900;border-radius:999px;padding:2px 9px;color:#fff}
+.moodTag{display:inline-block;margin-top:5px;font-size:11.5px;font-weight:900;border-radius:999px;padding:2px 9px;color:#fff}
 .m-angry{background:#e5484d}.m-meh{background:#f08c1e}.m-happy{background:#2f9e44}
-.go{position:absolute;right:12px;top:44px;font-size:20px;font-weight:900;color:#b98d55}
+.m-chill{background:linear-gradient(#5b8fb9,#33526b)}
+.card.chill{border-color:#33526b;box-shadow:0 8px 20px rgba(40,80,120,.5)}
+/* 重大提醒(Takuma): 冷脸/警报/低份额/仓库爆仓=抖+红光, 只提示哪儿着火不露数值, 解除即停 */
+@keyframes alertshake{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(-1.6px,.6px) rotate(-.35deg)}75%{transform:translate(1.6px,-.6px) rotate(.35deg)}}
+.alert{animation:alertshake .45s infinite;border-color:#c22e33!important;
+ box-shadow:0 0 0 3px rgba(255,45,45,.55),0 0 22px rgba(255,45,45,.85)!important}
+#pieWrap.alert #pieShareVal{color:#ff5252}
+@media (prefers-reduced-motion:reduce){.alert{animation:none}}
+.card.chill .face svg{filter:saturate(.55) brightness(1.06)}
+.go{position:absolute;right:12px;top:36px;font-size:20px;font-weight:900;color:#b98d55}
 #bottom{position:fixed;left:0;right:0;bottom:0;z-index:35;display:flex;gap:8px;align-items:flex-end;
  padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));pointer-events:none}
 #ticker{pointer-events:auto;flex:1;min-width:0;background:rgba(44,26,14,.9);border:2px solid #ffd75e;border-radius:12px;
@@ -49,7 +87,7 @@ main{position:relative;z-index:1;padding:10px 12px calc(84px + env(safe-area-ins
 #endBtn{pointer-events:auto;background:linear-gradient(#e5484d,#c22e33);color:#fff;border:3px solid #5b1a1a;border-radius:16px;
  padding:13px 18px;font-size:16.5px;font-weight:900;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.45);white-space:nowrap}
 #endBtn:disabled{opacity:.45}
-#banner{position:fixed;left:10px;right:10px;top:56px;z-index:45;background:linear-gradient(#e5484d,#b91f27);color:#fff;
+#banner{position:fixed;left:10px;right:10px;top:190px;z-index:45;pointer-events:none; /* 非交互浮层不吞卡片点击(Takuma点群体卡住根因) */background:linear-gradient(rgba(229,72,77,.97),rgba(185,31,39,.97));color:#fff;
  border:3px solid #5b1a1a;border-radius:16px;padding:10px 14px;font-weight:900;font-size:16px;text-align:center;
  box-shadow:0 10px 26px rgba(0,0,0,.5);transform:translateY(-220%);visibility:hidden;transition:transform .45s cubic-bezier(.2,1.6,.4,1),visibility 0s .45s}
 #banner.on{transform:none;visibility:visible;transition:transform .45s cubic-bezier(.2,1.6,.4,1)}
@@ -59,7 +97,8 @@ main{position:relative;z-index:1;padding:10px 12px calc(84px + env(safe-area-ins
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff8e8;color:#3a2410;border-top:4px solid #5b3a22;
  border-radius:24px 24px 0 0;padding:12px 14px calc(16px + env(safe-area-inset-bottom,0px));max-height:88dvh;overflow:auto;
  transform:translateY(105%);transition:transform .42s cubic-bezier(.2,1.25,.35,1);box-shadow:0 -12px 34px rgba(0,0,0,.5)}
-#sheet.on{transform:none}
+#sheet{pointer-events:none} /* 滑出动画中不吞下方卡片点击 */
+#sheet.on{transform:none;pointer-events:auto}
 #sheet .head{display:flex;gap:12px;align-items:center}
 #sheet .face{flex-basis:104px;width:104px;height:104px}
 #sheet h2{margin:0;font-size:20px}
@@ -91,11 +130,15 @@ main{position:relative;z-index:1;padding:10px 12px calc(84px + env(safe-area-ins
 #drawer{position:fixed;top:0;right:0;bottom:0;width:min(330px,88vw);z-index:55;background:#fff8e8;color:#3a2410;
  border-left:4px solid #5b3a22;padding:16px;transform:translateX(105%);transition:transform .4s cubic-bezier(.2,1.2,.35,1);
  box-shadow:-12px 0 34px rgba(0,0,0,.45);overflow:auto}
-#drawer.on{transform:none}
+#drawer{pointer-events:none}
+#drawer.on{transform:none;pointer-events:auto}
 #drawer h3{margin:16px 0 8px;font-size:16px}#drawer h3:first-child{margin-top:0}
 #drawer p{font-size:13.5px;line-height:1.65;font-weight:600}
 #drawer .x{float:right;background:none;border:0;font-size:20px;color:#8a6a4a;cursor:pointer}
 .kv{display:flex;justify-content:space-between;font-size:13.5px;padding:3px 0;border-bottom:1px dashed #e2d5ae}
+.kv.namePct{height:52px;justify-content:center;padding:3px 0}
+.kv.namePct.me{font-size:18.9px;font-weight:900;color:#c22e33}
+.kv.namePct .npVal{font-weight:900}
 .chips{font-size:12px;color:#6b6350;line-height:2}
 .chips span{background:#fdf6e3;border:1.5px solid #cbbd93;border-radius:999px;padding:2px 8px;margin-right:5px;white-space:nowrap}
 .feed{font-size:13px;line-height:1.55}
@@ -108,33 +151,27 @@ main{position:relative;z-index:1;padding:10px 12px calc(84px + env(safe-area-ins
 #pick .sheet{position:absolute;left:0;right:0;bottom:0;pointer-events:auto;
  background:rgba(44,26,14,.97);border-top:3px solid #ffd75e;border-radius:22px 22px 0 0;
  box-shadow:0 -10px 30px rgba(0,0,0,.45);padding:12px 12px calc(10px + env(safe-area-inset-bottom,0px))}
-/* pick mode: shrink the three faces so the boss card clears the pick sheet whole */
-body.pickMode main{padding-top:6px}
-body.pickMode #hint{font-size:14px;margin-bottom:6px}
-body.pickMode .card{padding:6px 10px 7px;margin-bottom:7px;pointer-events:none}
-body.pickMode .bar{height:15px}
-body.pickMode .barLab{font-size:9.5px;margin:1px 2px 2px}
-body.pickMode .face{flex-basis:min(88px,11dvh);width:min(88px,11dvh);height:min(88px,11dvh)}
-body.pickMode .info h2{font-size:17px}
-body.pickMode .info .who{font-size:10.5px;margin:0 0 3px}
-body.pickMode .teaser{font-size:12.5px;padding:4px 8px}
-body.pickMode .moodTag{margin-top:4px;font-size:10px;padding:1px 7px}
-body.pickMode .go{display:none}
-@media (max-height:720px){
- body.pickMode .info .who{display:none}
- body.pickMode .teaser{font-size:11.5px}
- #pick h1{font-size:19px}.pick p{font-size:10.5px}
-}
-#pick h1{margin:0;font-size:22px;letter-spacing:3px;text-shadow:2px 2px 0 rgba(0,0,0,.4)}
-#pick .sub{color:#ffe9c4;font-weight:700;margin:1px 0 4px;font-size:12.5px}
-.pick{display:flex;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;cursor:pointer;
- background:#fff8e8;color:#3a2410;border:3px solid #5b3a22;border-radius:15px;padding:5px 12px;margin-top:6px;
- box-shadow:0 5px 14px rgba(0,0,0,.4)}
+/* 开始屏(Takuma: 开始只留阵营三客户隐藏): 只三家卡, 人群/顶栏/饼图全隐藏, 进局才亮脸 */
+body.pickMode main,body.pickMode #top,body.pickMode #pieWrap,body.pickMode #bottom{display:none}
+#pick .sheet{inset:0;display:flex;flex-direction:column;justify-content:center;
+ background:linear-gradient(rgba(44,26,14,.55),rgba(44,26,14,.88));border-top:0;border-radius:0;
+ padding:24px 18px calc(24px + env(safe-area-inset-bottom,0px))}
+#pick h1{margin:0;font-size:31px;letter-spacing:4px;text-align:center;text-shadow:2px 2px 0 rgba(0,0,0,.4)}
+#pick .sub{color:#ffe9c4;font-weight:700;margin:6px 0 10px;font-size:13.5px;text-align:center}
+.pick{display:flex;gap:12px;align-items:center;width:100%;text-align:left;font:inherit;cursor:pointer;
+ background:#fff8e8;color:#3a2410;border:3px solid #5b3a22;border-radius:18px;padding:16px 14px;margin-top:14px;
+ box-shadow:0 8px 20px rgba(0,0,0,.45)}
 .pick:active{transform:scale(.985)}
-.pick .ava{font-size:26px}.pick b{font-size:16px}
-.pick .tag{display:inline-block;color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;margin-left:5px;vertical-align:2px}
-.pick .core{color:#8a7f63;font-size:12px}
-.pick p{margin:0;font-size:11.5px;color:#5c5546;line-height:1.35}
+.pick .ava{font-size:42px}.pick b{font-size:22px}
+.pick .tag{display:inline-block;color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;margin-left:5px;vertical-align:3px}
+.pick .core{color:#8a7f63;font-size:12.5px}
+.pick p{margin:2px 0 0;font-size:13px;color:#5c5546;line-height:1.4}
+.pick .startGo{margin-left:auto;flex:none;background:#e5484d;color:#fff;border:2.5px solid #5b1a1a;
+ border-radius:999px;padding:7px 13px;font-weight:900;font-size:14px;box-shadow:0 4px 0 #5b1a1a}
+@media (max-height:720px){
+ #pick h1{font-size:25px}.pick{padding:11px 12px;margin-top:10px}
+ .pick .ava{font-size:34px}.pick b{font-size:19px}.pick p{font-size:12px}
+}
 #result{position:fixed;inset:0;z-index:46;background:rgba(20,12,6,.5);display:none;align-items:center;justify-content:center;padding:16px}
 #result.on{display:flex}
 #result .card2{background:#fff8e8;color:#3a2410;border:3px solid #5b3a22;border-radius:20px;
@@ -146,28 +183,130 @@ body.pickMode .go{display:none}
 .bar-row .val{width:48px;text-align:right}
 #result button{font:inherit;font-weight:800;font-size:16px;padding:12px 26px;border:3px solid #5b3a22;
  border-radius:14px;background:#ffd75e;color:#3a2410;cursor:pointer;margin-top:10px}
-</style></head><body>
+</style>
+<style>
+/* 份额即命: 饼图木板常驻(切片本色, 饼底红弧=死线不露数字, 只露份额%) */
+#pieWrap{position:sticky;top:47px;z-index:29;display:flex;align-items:center;gap:12px;
+ padding:7px 14px;border-bottom:3px solid #2c1a0e;
+ background:repeating-linear-gradient(0deg,#6b4423 0 22px,#5d3a1e 22px 24px),linear-gradient(#6b4423,#54341a);
+ box-shadow:0 6px 16px rgba(0,0,0,.35)}
+#pieWrap:before,#pieWrap:after{content:"";position:absolute;top:7px;width:7px;height:7px;border-radius:50%;
+ background:radial-gradient(circle at 35% 35%,#e8e8e8,#777)}
+#pieWrap:before{left:7px}#pieWrap:after{right:7px}
+#pieSvg{flex:0 0 78px;width:78px;height:78px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}
+#pieSvg path.slice{stroke:#54341a;stroke-width:1.6}
+#pieSvg path.slice.me{stroke:#fff8e8;stroke-width:4.2;filter:drop-shadow(0 0 3.5px var(--segCol))}
+#pieSvg .deathArc{fill:none;stroke:#ff2d2d;stroke-width:4.5;stroke-linecap:round}
+#pieTxt{flex:1;min-width:0;color:#ffe9c4}
+#pieLab{font-size:12px;font-weight:900;letter-spacing:1px}
+#pieShare{height:47px}
+#pieShare .npName{font-size:12px;font-weight:900;color:#ffd75e}
+#pieShare .npVal{font-size:27px;font-weight:900;line-height:1.1;color:#fff;
+ text-shadow:2px 2px 0 rgba(0,0,0,.4)}
+#clock{font-size:12px;font-weight:800;color:#ffd75e;white-space:nowrap;
+ font-variant-numeric:tabular-nums}
+#pieLegend{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+ font-size:11px;font-weight:800;margin-top:2px}
+#pieLegend .namePct{height:42px}
+#pieLegend .namePct.me{font-size:15.4px;font-weight:900;color:#fff}
+#pieLegend .namePct:nth-child(2),#pieLegend .namePct:nth-child(3){align-items:center;text-align:center}
+#pieLegend .namePct:last-child{align-items:flex-end;text-align:right}
+#pieLegend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:3px;border:1px solid rgba(0,0,0,.4)}
+/* 结算终局饼图例同型两行定高 */
+#result .pieLegend2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+ font-size:11.5px;font-weight:800;margin-top:6px;text-align:left}
+#result .pieLegend2 .namePct{height:44px}
+#result .pieLegend2 .namePct.me{font-size:16.1px;font-weight:900;color:#c22e33}
+#result .pieLegend2 .namePct:nth-child(2),#result .pieLegend2 .namePct:nth-child(3){align-items:center;text-align:center}
+#result .pieLegend2 .namePct:last-child{align-items:flex-end;text-align:right}
+#result .pieLegend2 i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:3px;border:1px solid rgba(0,0,0,.4)}
+#pieWrap.low{animation:piepulse .55s infinite alternate}
+@keyframes piepulse{from{box-shadow:0 6px 16px rgba(0,0,0,.35)}to{box-shadow:0 0 22px rgba(255,45,45,.95)}}
+#pieWrap.low #pieShare{color:#ff6b6b}
+#pieWrap.chillFlash{box-shadow:0 0 18px #7fd4ff}
+#pieWrap.hit{animation:barhit .5s cubic-bezier(.2,2.2,.4,1)}
+/* 第四观察者: 仓库箱堆(堆高=危险, 点开账本, 可直接大扫除止漏) */
+#warehouse{display:flex;gap:11px;align-items:center;background:rgba(255,248,232,.96);color:#3a2410;
+ border:3px solid #5b3a22;border-radius:18px;padding:8px 11px;margin-bottom:8px;
+ box-shadow:0 8px 20px rgba(90,45,10,.35);cursor:pointer;position:relative}
+#warehouse h2{margin:0;font-size:18px}
+#warehouse .who{font-size:12px;font-weight:800;color:#8a6a42}
+#warehouse .pile{flex:0 0 112px;display:flex;flex-wrap:wrap-reverse;gap:2.5px;align-content:flex-start;
+ min-height:46px;padding:5px;border:2.5px dashed #b98d55;border-radius:12px;background:#f3e5c3}
+#warehouse .box{width:15px;height:15px;border-radius:3.5px;border:2px solid rgba(90,58,34,.75);
+ background:repeating-linear-gradient(45deg,#d9a45b 0 5px,#c98f45 5px 10px)}
+#warehouse .box.hot{background:repeating-linear-gradient(45deg,#e58a4d 0 5px,#d96a35 5px 10px)}
+#warehouse .box.danger{background:repeating-linear-gradient(45deg,#e5484d 0 5px,#c22e33 5px 10px);
+ animation:boxwob .5s infinite alternate}
+@keyframes boxwob{from{transform:rotate(-3deg)}to{transform:rotate(3deg) translateY(-1.5px)}}
+#sweepBtn{flex:none;background:linear-gradient(#ffb020,#f08c1e);color:#fff;border:3px solid #5b1a1a;
+ border-radius:14px;padding:9px 11px;font-weight:900;font-size:13.5px;cursor:pointer;
+ box-shadow:0 4px 0 #5b1a1a;line-height:1.35}
+#sweepBtn small{display:block;font-size:10.5px;font-weight:800}
+#sweepBtn:disabled{background:#c9bda6;border-color:#8a7a5c;box-shadow:0 4px 0 #8a7a5c;cursor:default}
+#sweepBtn.sweepHot{animation:sweephot .5s infinite alternate;border-color:#fff}
+@keyframes sweephot{from{box-shadow:0 4px 0 #5b1a1a,0 0 0 rgba(255,45,45,0)}to{box-shadow:0 4px 0 #5b1a1a,0 0 20px rgba(255,45,45,.95);transform:scale(1.06)}}
+.chillBubble{position:fixed;z-index:44;pointer-events:none;max-width:calc(100vw - 36px);background:#eaf4fb;color:#33526b;border:2.5px solid #5b8fb9;border-radius:14px;padding:7px 11px;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.3);animation:bpop .55s cubic-bezier(.2,2.4,.4,1)}
+body.warnSky{background:linear-gradient(#7a1020 0,#c22e33 34%,#f27059 62%,#7fae5a 62.2%,#5d8f43 100%)}
+#pauseBtn{pointer-events:auto;background:linear-gradient(#5b3a22,#4a2e1a);color:#ffd75e;border:3px solid #2c1a0e;border-radius:16px;padding:13px 16px;font-size:16px;font-weight:900;cursor:pointer;white-space:nowrap}
+#packet{position:absolute;left:8px;bottom:8px;z-index:5;background:linear-gradient(#e5484d,#b91f27);color:#fff;border:3px solid #ffd75e;border-radius:16px;padding:10px 12px;font-weight:900;font-size:15px;cursor:pointer;animation:packetglow .8s infinite alternate} /* 不用缩放动画: 命中区恒等于视觉框, 不扩张吞卡片点击 */
+@keyframes packetglow{from{box-shadow:0 0 0 rgba(255,215,94,0)}to{box-shadow:0 0 16px rgba(255,215,94,.95)}}
+.aiBubble{position:fixed;z-index:44;pointer-events:none;max-width:calc(100vw - 36px);background:#fff;color:#3a2410;border:2.5px solid #3a2410;border-radius:14px;padding:7px 11px;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.35);transition:all .5s}
+.praise{position:fixed;z-index:44;pointer-events:none;max-width:calc(100vw - 36px);background:#e9f7ec;color:#1e6b2e;border:2.5px solid #2f9e44;border-radius:14px;padding:7px 11px;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.3);animation:bpop .55s cubic-bezier(.2,2.4,.4,1)}
+#speedTag{font-size:11px;color:#ffe9c4;font-weight:800}
+@media (max-width:340px){#top b{font-size:13px}.pill{padding:2px 6px;font-size:11.5px}#warBtn{flex-basis:62px;width:62px}}
+/* AP离散: 整数计数 + 计时细丝(攒向下一个+1, 满格暂停变灰) + 落点⚡️+1浮弹 */
+.pill.apPill{position:relative;padding-bottom:6px;overflow:hidden}
+.apFil{position:absolute;left:7px;right:7px;bottom:2.5px;height:3px;border-radius:99px;background:rgba(90,58,34,.22);overflow:hidden}
+.apFil i{display:block;height:100%;background:#f08c1e;border-radius:99px}
+.pill.apPill.full .apFil i{background:#b8a888}
+.apPlus{position:fixed;z-index:63;font-weight:900;font-size:17px;color:#f08c1e;
+ text-shadow:0 2px 0 #fff3d6,0 3px 8px rgba(0,0,0,.35);pointer-events:none;
+ transition:all .8s cubic-bezier(.2,1.4,.4,1)}
+.apPlus.still{transition:none}
+</style>
+</head><body>
 <div id="bg"></div>
 <header id="top"></header>
+<div id="pieWrap"><svg id="pieSvg" viewBox="0 0 80 80">
+<path class="slice" id="pie-rprx" fill="#e5484d" style="--segCol:#e5484d"/><path class="slice" id="pie-cat" fill="#f08c1e" style="--segCol:#f08c1e"/>
+<path class="slice" id="pie-kt" fill="#2f9e44" style="--segCol:#2f9e44"/><path class="slice" id="pie-undecided" fill="#9a958c" style="--segCol:#9a958c"/>
+<path class="deathArc" id="pieDeath"/><circle cx="40" cy="40" r="12.5" fill="#54341a" stroke="#ffd75e" stroke-width="2"/>
+<text x="40" y="44.5" text-anchor="middle" font-size="12">🥧</text></svg>
+<div id="pieTxt"><div id="pieLab">🥧 市场份额（就是命）</div>
+<div id="pieShare" class="namePct"><span class="npName">你的那块</span><span class="npVal">25%</span></div>
+<div id="clock">活了 0:00 · 峰值 25%</div>
+<div id="pieLegend"></div></div></div>
 <div id="banner"></div>
-<main><div id="hint">大家都在骂什么？点个人听听 👇</div><div id="cards"></div></main>
-<div id="bottom"><div id="ticker"></div><button id="endBtn">结束本月 ▶</button></div>
+<main><div id="hint">谁不满意谁冒泡，点个人听听 👇</div><div id="cards"></div><div id="warehouse"></div></main>
+<div id="bottom"><div id="ticker"></div><button id="pauseBtn">⏸ 暂停</button></div>
 <div id="scrim"></div>
 <section id="sheet"></section>
 <aside id="drawer"></aside>
 <div id="pick"></div>
 <div id="result"></div>
-<script src="engine.js"></script>
+<script src="rt-engine.js"></script>
 <script>
-const E=window.Sancore, $=s=>document.querySelector(s);
+const E=window.SancoreRT, $=s=>document.querySelector(s);
 const fmt=n=>(Math.round(n*10)/10).toString();
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const COL={rprx:'#e5484d',cat:'#f08c1e',kt:'#2f9e44',undecided:'#9a958c'};
-let st=null,disp=null,cur=null,lastEvent=null,bannerTimer=null;
+let st=null,disp=null,cur=null,lastEvent=null,bannerTimer=null,paused=false,started=false;
+/* AP离散显示: apShown非空=睡三连弹逐个计数中; pendingApPops=计时落点待弹⚡️+1 */
+let apShown=null,apAnimTimers=[],pendingApPops=0;
+/* 反馈感修正(Hana): 引擎/CFG不动, 表现收益分配层——收益改流60%爆发1秒定向主条+40%余流5秒派生涓流 */
+const SEG_W={user:.4,geek:.35,boss:.25};
+let flows=[],offsets={},segHist={},flowClock=0,shareGlowUntil=0,freezeFly=false,flyFrac=0.5;
 const doneSet=new Set();
-
-/* ---------- people + complaint pools (Hana copy pack, colloquial only) ---------- */
-/* affinity: presentation derivation of segment shares; opening shares match style frame */
+const PRAISE={
+ user:['拉同学入坑了！','宿舍全换你们了','我妈都会用了','更新稳，视频不转了','点连就上，舒服','晚高峰也不卡了','朋友问我用的啥，我推了你们'],
+ geek:['修 bug 真快','清箱强迫症赏','star 了 star 了','代码顺眼多了','文档终于说人话了','这版配置真清爽','issue 回得比我提的还快'],
+ boss:['续费分你一份，兄弟','稳，赏！','大客户续了三年','节点老狗，封不掉','红包封得少，省钱了','这波敏感期稳住了','用户不骂我了，难得']};
+/* 低份额救命台词(剧情, 不解释机制) */
+const RESCUE={
+ user:['就剩你能用了，别没啊！','别没别没，我还指着你刷视频呢','隔壁都跑路了，就剩你了','撑住啊，我视频还没刷完'],
+ geek:['别死，连夜给你赶版！','撑住，我连夜帮你盯着','仓库我帮你看着，别凉','连夜提 PR 了，撑住'],
+ boss:['兄弟撑住，别没啊！','别没，节点还指着你呢','客户都指着你呢，撑住','别凉，我刚续的费']};
 const PEOPLE=[
  {id:'user',name:'普通用户',who:'小白 · 就想刷个视频',skin:'#ffd9b3',aff:{rprx:.5,cat:.9,kt:1.85,undecided:.8},
   pool:[
@@ -177,6 +316,7 @@ const PEOPLE=[
    {say:'隔壁那个就能连，凭啥我的不行？',act:'compat',fix:'修稳定'},
    {say:'晚高峰卡成 PPT，刷个图都费劲',act:'platform',fix:'多开线路'},
    {say:'听说隔壁出了新招，你们呢？',act:'selfdev',fix:'出新招'},
+   {say:['听说最近查得严，我这个还能用吗','人大要开了，我是不是要断网了','这阵子敏感，我连不上是不是被扫了'],act:'feature',fix:'上新伪装'},
    {say:'更新完更卡了，能不能别乱改',act:'cut',fix:'断舍离'},
    {say:'机场跑路了，求收留！',act:'platform',fix:'开门迎客'},
    {say:'没人听说过你们啊，我朋友都用隔壁',act:'ads',fix:'打广告'},
@@ -192,11 +332,12 @@ const PEOPLE=[
    {say:'README 还是去年的，照着配全错',act:'compat',fix:'补文档'},
    {say:'这么好用，怎么就没人知道',act:'ads',fix:'打广告'},
    {say:'路由规则绕来绕去，我头都大了',act:'feature',fix:'上新伪装'},
+   {say:['特征库又更新了，你这指纹藏好没','APAC 敏感期，你这握手太显眼了','查严预警，你这特征太明显'],act:'feature',fix:'上新伪装'},
    {say:'新平台半天不上，我设备都买好了',act:'platform',fix:'扩平台'},
    {say:'作者是不是熬夜熬傻了，越修越怪',act:'rest',fix:'睡好觉'}]},
  {id:'boss',name:'机场主老板',who:'金链大哥 · 节点就是命',skin:'#e8b07e',aff:{rprx:.8,cat:1.92,kt:.56,undecided:.72},
   pool:[
-   {say:'省墙又发力了，节点红一片',act:'feature',fix:'上新伪装'},
+   {say:['节点红一片，这阵子敏感得很','人大期间天天红，换到手软','APAC 一敏感我节点先红','先风后墙，墙到我这儿了'],act:'feature',fix:'上新伪装'},
    {say:'一晚上封我三段，换到手软',act:'selfdev',fix:'换协议'},
    {say:'用户天天骂我，我赔笑脸都僵了',act:'compat',fix:'修稳定'},
    {say:'隔壁打价格战，我用户全跑了',act:'ads',fix:'打广告'},
@@ -208,58 +349,57 @@ const PEOPLE=[
    {say:'作者你睡醒没，节点还红着呢',act:'rest',fix:'睡好觉'}]}
 ];
 /* event -> hot complaints (Hana mapping) */
-const HOT={
- firewall:{user:{say:'省墙又发力了，翻不过去！！',act:'feature',fix:'上新伪装'},
-           boss:{say:'省墙又发力了，我节点全红了！',act:'feature',fix:'上新伪装'},
-           geek:{say:'特征被针对了，一连就被认出来',act:'selfdev',fix:'换协议'}},
- identified:{geek:{say:'指纹被认出来了，这下全知道了',act:'selfdev',fix:'换协议'},
-             boss:{say:'节点红了红了，快想办法！',act:'selfdev',fix:'换协议'}},
- airport:{user:{say:'我机场跑路了，求收留！！',act:'platform',fix:'开门迎客'}},
- stars:{user:{say:'隔壁那个好稳啊，我朋友都过去了',act:'ads',fix:'打广告'},
-        geek:{say:'隔壁爆火了，人家更新还勤',act:'selfdev',fix:'发版本'},
-        boss:{say:'隔壁稳得不行，我用户要跑了',act:'ads',fix:'打广告'}},
- tea:{user:{say:'作者去哪了？好久没动静了',act:'rest',fix:'睡好觉'},
-      geek:{say:'作者去哪了，仓库没人管了',act:'rest',fix:'睡好觉'},
-      boss:{say:'作者去哪了，我节点还等着呢',act:'rest',fix:'睡好觉'}},
- vuln:{user:{say:'祖传的毛病又犯了，刚修好又坏',act:'refactor',fix:'大扫除'},
-       geek:{say:'祖传代码出事了，快收拾',act:'refactor',fix:'大扫除'},
-       boss:{say:'祖传的又出事，用户又来骂我了',act:'refactor',fix:'大扫除'}}
+const HOT={ /* 同事件多说法轮换(牢骚/情报同族委婉词轮着来, 省墙只是之一) */
+ firewall:{user:{say:['开会期间视频气死我了，又断了','大会敏感期，我连不上了','翻不过去了！！','这阵子敏感，视频全转圈'],act:'feature',fix:'上新伪装'},
+           boss:{say:['大会一开就封，成本全打水漂','大会期间天天换 IP，换到手软','我节点全红了！','APAC 一敏感，我先凉一半'],act:'feature',fix:'上新伪装'},
+           geek:{say:['大会期间特征查得严，老协议裸奔还不换','特征被针对了，一连就被认出来','特征库更新了，你这指纹太显眼'],act:'selfdev',fix:'换协议'}},
+ identified:{geek:{say:['特征指纹都裸奔了，还不换','指纹被认出来了，这下全知道了','特征进了库，藏不住了'],act:'selfdev',fix:'换协议'},
+             boss:{say:['IP 进名单了，节点全红','节点红了红了，快想办法！','被盯上了，节点一片红'],act:'selfdev',fix:'换协议'}},
+ airport:{user:{say:['机场跑路了，我年费才刚交！！','机场连夜没了，谁收留我'],act:'platform',fix:'开门迎客'},
+           boss:{say:['同行客户全涌过来了，接不住啊','跑路那家客户全来找我了'],act:'platform',fix:'扩平台'},
+           geek:{say:['跑路那家数据没备份，配置全丢了','机场跑路，订阅全失效了'],act:'compat',fix:'补文档'}},
+ stars:{user:{say:['隔壁那个好稳啊，我朋友都过去了','隔壁被安利爆了，我也想去'],act:'ads',fix:'打广告'},
+        geek:{say:['隔壁爆火了，人家更新还勤','隔壁上热搜了，你看看人家'],act:'selfdev',fix:'发版本'},
+        boss:{say:['隔壁稳得不行，我用户要跑了','隔壁免费卷时长，我扛不住了'],act:'ads',fix:'打广告'}},
+ tea:{user:{say:['作者去哪了？好久没动静了','作者失联了，我找谁去'],act:'rest',fix:'睡好觉'},
+      geek:{say:['作者喝茶去了？仓库没人管了','仓库没动静，懂的都懂'],act:'rest',fix:'睡好觉'},
+      boss:{say:['作者去哪了，我节点还等着呢','作者没动静，我客户天天问'],act:'rest',fix:'睡好觉'}},
+ vuln:{user:{say:['我啥都没干，它自己就坏了','祖传的毛病又犯了，刚修好又坏'],act:'refactor',fix:'大扫除'},
+       geek:{say:['上游依赖爆了，祖传代码全炸','历史包袱爆了，快收拾'],act:'refactor',fix:'大扫除'},
+       boss:{say:['祖传的又出事，用户又来骂我了','老代码出事，客户全来问我'],act:'refactor',fix:'大扫除'}}
 };
-const BANNER={
- firewall:['🧱 省墙又发力了！','刚发生的：好多人喊翻不过去……'],
- identified:['👀 有人被认出来了','刚发生的：指纹藏不住了……'],
- airport:['🏃 一家机场跑路了','刚发生的：用户四处求收留……'],
- stars:['⭐ 隔壁爆火了','刚发生的：人家声量大涨……'],
- tea:['🍵 有人被请喝茶了','刚发生的：作者暂时没动静……'],
- vuln:['🕸️ 祖传的出事了','刚发生的：老毛病又犯了……']
+const BANNER={ /* 每事件至少3说法轮换, 省墙降为同族之一 */
+ firewall:[['🏛️ 大会期间，敏感得很','刚发生的：好多人喊连不上了……'],
+           ['🧱 省墙又发力了！','刚发生的：好多人喊翻不过去……'],
+           ['🌏 APAC 敏感期','刚发生的：节点红了一片……'],
+           ['📢 查严了','刚发生的：没藏好的都凉了半截……']],
+ identified:[['👀 有人被认出来了','刚发生的：指纹藏不住了……'],
+             ['👀 特征进了库','刚发生的：有人被盯上了……'],
+             ['👀 指纹太显眼','刚发生的：藏不住了……']],
+ airport:[['🏃 一家机场跑路了','刚发生的：用户四处求收留……'],
+          ['🏃 机场连夜跑路','刚发生的：客户都在找下家……'],
+          ['🏃 大机场没了','刚发生的：用户四散求收留……']],
+ stars:[['⭐ 隔壁爆火了','刚发生的：人家声量大涨……'],
+        ['⭐ 隔壁被安利爆了','刚发生的：人家声量大涨……'],
+        ['⭐ 隔壁上热搜了','刚发生的：人家声量大涨……']],
+ tea:[['🍵 有人被请喝茶了','刚发生的：作者暂时没动静……'],
+      ['🍵 作者失联了','刚发生的：群里都在问……'],
+      ['🍵 仓库没动静了','刚发生的：懂的都懂……']],
+ vuln:[['🕸️ 祖传的出事了','刚发生的：老毛病又犯了……'],
+       ['🕸️ 历史包袱爆了','刚发生的：老代码出事了……'],
+       ['🕸️ 老毛病犯了','刚发生的：刚修好又坏……']]
 };
+/* 预警横幅/提示同族轮换 */
+const WARN_BANNER=['🏛️ 听说大会要开了，低调点……','🌏 下月有大活动，风紧……',
+ '📢 群里传严查，敏感时期先准备……','🧱 听说省墙要发力了……','🌏 APAC 这阵子敏感得很……'];
+const WARN_HINT=['🏛️ 大会风声到了！快藏好！','🌏 敏感时期！快上伪装/换协议！',
+ '📢 群里传严查！快藏好！','🍃 先风后墙！风到了，快藏好！'];
+let copyRot=0;
+const pickRot=pool=>pool[(copyRot++)%pool.length];
+
 const MOODS=['angry','meh','happy'],MOOD_TXT=['😡 骂骂咧咧','🙄 勉强能忍','😎 还算满意'];
 
-function shares(p){
- const raw={};let tot=0;
- for(const id of[...E.FIDS,'undecided']){
-   const v=id==='undecided'?disp.und:disp.sup[id];
-   raw[id]=Math.max(0,v)*p.aff[id];tot+=raw[id];
- }
- tot=tot||1;
- return [...E.FIDS,'undecided'].map(id=>({id,v:raw[id]/tot*100}));
-}
-function myShare(p){return shares(p).find(s=>s.id===st.player).v;}
-function moodOf(p){const v=myShare(p);return v>=32?'happy':v>=18?'meh':'angry';}
-function complaints(p){
- const out=[];
- const hot=lastEvent&&lastEvent.month===st.month-1?HOT[lastEvent.type]?.[p.id]:null;
- if(hot)out.push({...hot,hot:true});
- const off=((st.month-1)*3)%p.pool.length;
- for(let i=0;out.length<4&&i<p.pool.length;i++){
-   const b=p.pool[(off+i)%p.pool.length];
-   /* one menu, four different fixes: no duplicate action (e.g. two 修稳定) */
-   if(!out.some(x=>x.say===b.say||x.act===b.act))out.push(b);
- }
- return out;
-}
 
-/* ---------- faces (Hana character notes, three moods each) ---------- */
 function faceSVG(p,mood){
  const brow=mood==='angry'?'M38 62 L62 72 M102 62 L78 72':mood==='happy'?'M38 58 Q50 52 62 58 M78 58 Q90 52 102 58':'M38 60 L62 60 M78 60 L102 60';
  const mouth=p.id==='boss'&&mood==='meh'?'M50 102 Q70 116 90 102'
@@ -328,115 +468,493 @@ function faceSVG(p,mood){
   <path d="${mouth}" stroke="#7a3b1e" stroke-width="5.5" fill="${mood==='happy'?'#8a3b2e':'none'}" stroke-linecap="round"/>
   ${tooth}${extra}</svg>`;
 }
+
 function barHTML(p){
  const sh=shares(p);
  const lab=id=>id==='undecided'?'观望':(id===st.player?'你 ':'')+E.CFG.factions[id].name;
- return `<div class="bar">${sh.map(s=>`<i style="width:${s.v}%;background:${COL[s.id]}">${s.v>=11?Math.round(s.v)+'%':''}</i>`).join('')}</div>
- <div class="barLab">${sh.map(s=>`<span class="${s.id===st.player?'me':''}">${s.id==='undecided'?'':E.CFG.factions[s.id].emoji+' '}${lab(s.id)} ${Math.round(s.v)}%</span>`).join('')}</div>`;
+ return `<div class="barWrap" data-seg="${p.id}"><div class="bar">${sh.map(s=>`<i data-id="${s.id}" class="${s.id===st.player?'me':''}" style="width:${s.v}%;background:${COL[s.id]};--segCol:${COL[s.id]}">${s.v>=11?Math.round(s.v)+'%':''}</i>`).join('')}</div>
+ <div class="barLab">${sh.map(s=>`<span class="namePct ${s.id===st.player?'me':''}" data-lab="${s.id}"><span class="npName">${s.id==='undecided'?'':E.CFG.factions[s.id].emoji+' '}${lab(s.id)}</span><span class="npVal"><b data-val>${s.v.toFixed(1)}%</b>${s.id===st.player?'<span class="trend" data-trend></span>':''}</span></span>`).join('')}</div></div>`;
 }
 
-/* ---------- top bar / rolling numbers ---------- */
+
+/* 份额单一分账(Takuma: 各群升总不升): 人群矩阵行和=100, 且每家总份额=
+   三人群份额按SEG_W加权和(IPF迭代拟合保affinity风味), 饼/条/图例同源disp同tick.
+   定向偏移加权和恒0(主条多涨另两条少涨), 故三群同涨=>总必涨, 数学恒等非观感. */
+function aggNorm(agg){
+ const raw={};let tot=0;
+ for(const id of[...E.FIDS,'undecided']){raw[id]=Math.max(0,id==='undecided'?agg.und:agg.sup[id]);tot+=raw[id];}
+ tot=tot||1;
+ return Object.fromEntries(Object.keys(raw).map(id=>[id,raw[id]/tot*100]));
+}
+let matrixCache={key:'',m:null};
+function crowdMatrix(agg){
+ const totals=aggNorm(agg);
+ const key=[...E.FIDS,'undecided'].map(id=>totals[id].toFixed(6)).join(',');
+ if(matrixCache.key===key)return matrixCache.m;
+ const ids=[...E.FIDS,'undecided'],m={};
+ for(const p of PEOPLE){m[p.id]={};
+   for(const id of ids)m[p.id][id]=p.aff[id]*(totals[id]+0.5);}
+ for(let it=0;it<60;it++){
+   for(const p of PEOPLE){const s=ids.reduce((a,id)=>a+m[p.id][id],0)||1;
+     for(const id of ids)m[p.id][id]*=100/s;}
+   for(const id of ids){
+     if(totals[id]<=1e-9){for(const p of PEOPLE)m[p.id][id]=0;continue;}
+     const s=PEOPLE.reduce((a,p)=>a+SEG_W[p.id]*m[p.id][id],0)||1;
+     for(const p of PEOPLE)m[p.id][id]*=totals[id]/s;}
+ }
+ matrixCache={key,m};return m;
+}
+function shares(p){
+ const base=crowdMatrix(disp)[p.id],ids=[...E.FIDS,'undecided'];
+ /* 偏移缩放保界: 整体缩放不破坏加权零和/行和零 */
+ let scale=1;
+ for(const pp of PEOPLE)for(const id of ids){
+   const b=crowdMatrix(disp)[pp.id][id],o=(offsets[pp.id]||{})[id]||0;
+   if(o>0)scale=Math.min(scale,(100-b)/o);
+   if(o<0)scale=Math.min(scale,b/-o);
+ }
+ scale=Math.max(0,Math.min(1,scale));
+ return ids.map(id=>({id,v:base[id]+scale*((offsets[p.id]||{})[id]||0)}));
+}
+function dispTotal(){return aggNorm(disp)[st.player];}
+function engineAgg(){return{sup:Object.fromEntries(E.FIDS.map(id=>[id,st.factions[id].support])),und:st.undecided};}
+function initFlows(){flows=[];segHist={};flowClock=0;shareGlowUntil=0;
+ offsets=Object.fromEntries(PEOPLE.map(p=>[p.id,Object.fromEntries([...E.FIDS,'undecided'].map(id=>[id,0]))]));}
+function queuedRemaining(){
+ const rem={und:0};for(const id of E.FIDS)rem[id]=0;
+ for(const f of flows){const left=1-f.appliedFrac;
+  for(const id of E.FIDS)rem[id]+=(f.deltas[id]||0)*left;
+  rem.und+=(f.deltas.undecided||0)*left;}
+ return rem;
+}
+/* 流量连续(Takuma: 正反馈快/负反馈稳/大事件排匀成坡不跳):
+   涨: 0.9秒ease-out爆发可见; 跌: smoothstep坡, 最大速率封顶约1.6%/秒
+   (dur=1.5|Δ|/1.6, smoothstep峰值导数1.5); 日常蚕食小流1.2秒跟随. */
+function flowTiming(dPlayer){
+ if(dPlayer>0.35)return{dur:0.9,ease:'out'};
+ if(dPlayer<-0.35)return{dur:Math.min(6.5,Math.max(1.2,1.1*Math.abs(dPlayer))),ease:'smooth'};
+ return{dur:1.2,ease:'linear'};
+}
+/* 非玩家变化(AI/事件/赠礼/漂移): 同流量规则, 近期同类合并防队列爆炸 */
+function syncTickFlow(){
+ const eng=engineAgg(),rem=queuedRemaining(),deltas={};let any=false;
+ for(const id of E.FIDS){deltas[id]=eng.sup[id]-disp.sup[id]-rem[id];if(Math.abs(deltas[id])>1e-9)any=true;}
+ deltas.undecided=eng.und-disp.und-rem.und;if(Math.abs(deltas.undecided)>1e-9)any=true;
+ if(!any)return;
+ const last=flows[flows.length-1];
+ if(last&&last.kind==='tick'&&last.elapsed<0.3&&Math.abs(deltas[st.player])<=0.35){
+   for(const k in deltas)last.deltas[k]=(last.deltas[k]||0)+deltas[k]/(1-last.appliedFrac||1);
+ }else flows.push({kind:'tick',deltas,...flowTiming(deltas[st.player]),elapsed:0,appliedFrac:0});
+}
+/* 定向主条: 修稳/多开->用户 发版/补档/自研->极客 伪装/换协议/扩平台->机场 广告->三条通吃
+   大扫除->仓库(止漏不涨份额) 砍->饼图(份额-2) 睡->行动力 */
+function mainSegFor(act,fix){
+ if(act==='refactor')return 'warehouse';
+ if(act==='cut')return 'pie';
+ if(['sleep','rest'].includes(act))return 'ap';
+ if(act==='ads')return 'all';
+ if(act==='compat')return /补|回/.test(fix||'')?'geek':'user';
+ if(act==='platform')return /扩/.test(fix||'')?'boss':'user';
+ if(act==='selfdev')return /换/.test(fix||'')?'boss':'geek';
+ if(act==='feature')return 'boss';
+ return 'user';
+}
+/* 玩家收益改流: 60%爆发1秒(>=70%落主条, 偏移量补足派生稀释) + 40%余流5秒派生涓流; 总量与引擎一致 */
+function queuePlayerGain(before,after,act,fix){
+ const deltas={};for(const id of E.FIDS)deltas[id]=after.sup[id]-before.sup[id];
+ deltas.undecided=after.und-before.und;
+ const dSup=deltas[st.player],main=mainSegFor(act,fix);
+ if(dSup>0.01&&!['warehouse','pie','ap'].includes(main)){
+   const burst={},trickle={};
+   for(const k in deltas){burst[k]=deltas[k]*0.6;trickle[k]=deltas[k]*0.4;}
+   /* 定向分配保恒等: 爆发总量0.6*dSup, 主人群分70%加权量/余两群各15%(广告均分),
+      人群pct增量=alloc*0.6*dSup/SEG_W; 偏移=该增量-基准增量(≈0.6*dSup),
+      加权和恒0, 另三列按总量比例摊回保行和与各列加权零和. */
+   const totals=aggNorm(before),offsetDeltas={};let burstPoints=0;
+   for(const p of PEOPLE){
+     const alloc=main==='all'?SEG_W[p.id]:(p.id===main?0.7:0.15);
+     const crowdGain=alloc*0.6*dSup/SEG_W[p.id];
+     if(p.id===main||main==='all')burstPoints=crowdGain;
+     const offP=crowdGain-0.6*dSup;
+     offsetDeltas[p.id]={[st.player]:offP};
+     const rest=100-totals[st.player]||1;
+     for(const id of[...E.FIDS,'undecided'])if(id!==st.player)
+       offsetDeltas[p.id][id]=-offP*totals[id]/rest;
+   }
+   flows.push({kind:'burst',deltas:burst,offsetDeltas,dur:0.9,ease:'out',elapsed:0,appliedFrac:0});
+   flows.push({kind:'trickle',deltas:trickle,dur:2.2,ease:'linear',elapsed:0,appliedFrac:0});
+   return{main,burstPoints};
+ }
+ if(Object.values(deltas).some(v=>Math.abs(v)>1e-9))
+   flows.push({kind:'trickle',deltas,...flowTiming(dSup),elapsed:0,appliedFrac:0});
+ return{main,burstPoints:0};
+}
+let dispBurden=null,dispFunds=null;
+function advanceFlows(dt){
+ if(dt<=0)return;flowClock+=dt;
+ /* 特殊状态同连续化: 仓库负担/资金显示限速跟随, 箱堆/钱数不跳变(AP离散是设计) */
+ if(started&&st){
+   const bT=E.burden(st,st.factions[st.player]);
+   if(dispBurden===null)dispBurden=bT;
+   dispBurden+=Math.max(-7*dt,Math.min(7*dt,bT-dispBurden));
+   const fT=st.factions[st.player].funds;
+   if(dispFunds===null)dispFunds=fT;
+   dispFunds+=Math.max(-45*dt,Math.min(45*dt,fT-dispFunds));
+ }
+ /* 定向偏移5秒衰减回基准矩阵(标量衰减保加权零和) */
+ const decay=Math.exp(-dt/5);
+ for(const seg in offsets)for(const id in offsets[seg])offsets[seg][id]*=decay;
+ for(const f of flows){
+   f.elapsed+=dt;const x=Math.min(1,f.elapsed/f.dur);
+   const frac=f.ease==='out'?1-Math.pow(1-x,2):f.ease==='smooth'?x*x*(3-2*x):x;
+   const inc=frac-f.appliedFrac;f.appliedFrac=frac;
+   if(inc!==0){
+     for(const id of E.FIDS)disp.sup[id]+=(f.deltas[id]||0)*inc;
+     disp.und+=(f.deltas.undecided||0)*inc;
+     if(f.offsetDeltas)for(const seg in f.offsetDeltas)
+       for(const id in f.offsetDeltas[seg])offsets[seg][id]+=f.offsetDeltas[seg][id]*inc;
+   }
+ }
+ flows=flows.filter(f=>f.appliedFrac<1);
+}
+/* 条活: 原地更新宽度/一位小数滚动百分比/10秒趋势/变化亮/回热微亮, 不重建DOM */
+function updateBars(){
+ for(const p of PEOPLE){
+   const sh=shares(p),mine=sh.find(s=>s.id===st.player).v;
+   const hist=segHist[p.id]||(segHist[p.id]=[]);
+   if(!hist.length||flowClock-hist[hist.length-1].t>=0.1)hist.push({t:flowClock,v:mine});
+   while(hist.length&&hist[0].t<flowClock-11)hist.shift();
+   const ago10=[...hist].reverse().find(h=>h.t<=flowClock-9)||hist[0];
+   const ago1=[...hist].reverse().find(h=>h.t<=flowClock-0.9);
+   const trend=ago10&&flowClock-ago10.t>2?mine-ago10.v:0;
+   const live=ago1&&Math.abs(mine-ago1.v)>0.03;
+   document.querySelectorAll(`.barWrap[data-seg="${p.id}"]`).forEach(wrap=>{
+     for(const s of sh){
+       const seg=wrap.querySelector(`i[data-id="${s.id}"]`);
+       if(seg){seg.style.width=s.v+'%';seg.textContent=s.v>=11?Math.round(s.v)+'%':'';
+         seg.classList.toggle('live',s.id===st.player&&!!live);}
+       const lab=wrap.querySelector(`[data-lab="${s.id}"] [data-val]`);
+       if(lab)lab.textContent=s.v.toFixed(1)+'%';
+     }
+     const tr=wrap.querySelector('[data-trend]');
+     if(tr){tr.textContent=trend>0.05?'▲':trend<-0.05?'▼':'';
+       tr.className='trend '+(trend>0.05?'up':trend<-0.05?'down':'');}
+   });
+ }
+}
+function myShare(p){return shares(p).find(s=>s.id===st.player).v;}
+/* 冷脸线(隐形, 不露线不说明): 份额破线宽限/生效时脸冷最差档+黑话标签 */
+function chillOf(p){const c=st.factions[st.player].cold?.[p.id];
+ return c&&(c.phase==='grace'||c.phase==='cold')?c.phase:null;}
+function moodOf(p){if(chillOf(p))return 'angry';
+ const v=myShare(p);return v>=32?'happy':v>=18?'meh':'angry';}
+function moodTagHTML(p,mood){return chillOf(p)
+ ?'<span class="moodTag m-chill">🥶 群里没人理</span>'
+ :`<span class="moodTag m-${mood}">${MOOD_TXT[MOODS.indexOf(mood)]}</span>`;}
+const win40=()=>Math.floor(st.t/20); /* 牢骚轮换20秒一窗(V5节奏) */
+function complaints(p){
+ const out=[];
+ const hot=lastEvent&&st.t-lastEvent.at<20?HOT[lastEvent.type]?.[p.id]:null;
+ if(hot)out.push({...hot,say:Array.isArray(hot.say)?hot.say[Math.floor(lastEvent.at)%hot.say.length]:hot.say,hot:true});
+ const off=(win40()*3)%p.pool.length;
+ for(let i=0;out.length<4&&i<p.pool.length;i++){
+   const raw=p.pool[(off+i)%p.pool.length];
+   const b={...raw,say:Array.isArray(raw.say)?raw.say[win40()%raw.say.length]:raw.say};
+   if(!out.some(x=>x.say===b.say||x.act===b.act))out.push(b);
+ }
+ return out;
+}
 function targets(){
  const f=st.factions[st.player];
  return {funds:f.funds,ap:f.ap,und:st.undecided,
   sup:Object.fromEntries(E.FIDS.map(id=>[id,st.factions[id].support]))};
 }
+/* 气泡信号只给不满意(Takuma): 冷脸/骂骂咧咧/刚发生的事件才冒泡, 满意安静环境池退役 */
+function dissatisfied(p){
+ if(chillOf(p))return true;
+ if(lastEvent&&st.t-lastEvent.at<20&&HOT[lastEvent.type]?.[p.id])return true;
+ return moodOf(p)==='angry';
+}
+/* 饼图木板: 切片=三家+观望份额(表现流disp), 饼底红弧=死线(不露数字), 低份额缩红脉 */
+function slicePath(a0,a1){
+ const cx=40,cy=40,r=34;
+ if(a1-a0>=359.99)return `M${cx-r} ${cy} a${r} ${r} 0 1 0 ${2*r} 0 a${r} ${r} 0 1 0 ${-2*r} 0`;
+ const pt=a=>[cx+r*Math.cos(a*Math.PI/180),cy+r*Math.sin(a*Math.PI/180)];
+ const [x0,y0]=pt(a0),[x1,y1]=pt(a1);
+ return `M${cx} ${cy} L${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${a1-a0>180?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z`;
+}
+function paintPie(){
+ if(!st||!disp)return;
+ const tot=E.FIDS.reduce((sum,id)=>sum+Math.max(0,disp.sup[id]),0)+Math.max(0,disp.und)||1;
+ let a=-90;
+ for(const id of [...E.FIDS,'undecided']){
+   const v=Math.max(0,id==='undecided'?disp.und:disp.sup[id])/tot*100;
+   const el=document.getElementById('pie-'+id);
+   if(el){el.setAttribute('d',v<=0.01?'':slicePath(a,a+v*3.6));
+     el.classList.toggle('me',id===st.player);}
+   a+=v*3.6;
+ }
+ const r=37.2,pt=deg=>[40+r*Math.cos(deg*Math.PI/180),40+r*Math.sin(deg*Math.PI/180)];
+ const [dx0,dy0]=pt(81),[dx1,dy1]=pt(99); /* 饼底红弧=死线5%弧长, 不标数字 */
+ const arc=$('#pieDeath');
+ if(arc)arc.setAttribute('d',`M${dx0.toFixed(2)} ${dy0.toFixed(2)} A${r} ${r} 0 0 1 ${dx1.toFixed(2)} ${dy1.toFixed(2)}`);
+ const f=st.factions[st.player];
+ /* 总份额与三人群条/饼切片/图例同源disp同tick(原读引擎瞬时值=三账, 各群升总不升病根之一) */
+ const totals=aggNorm(disp);
+ if(!$('#pieShareVal'))$('#pieShare').innerHTML='<span class="npName">你的那块</span><span class="npVal" id="pieShareVal"></span>';
+ $('#pieShareVal').textContent=fmt(totals[st.player])+'%';
+ $('#clock').textContent=`活了 ${mmss(st.t)} · 峰值 ${fmt(f.peak)}%`;
+ if(!$('#pieLegend').children.length)
+   $('#pieLegend').innerHTML=[...E.FIDS,'undecided'].map(id=>
+     `<span class="namePct ${id===st.player?'me':''}"><span class="npName"><i style="background:${COL[id]}"></i>${id==='undecided'?'观望':id===st.player?'你':E.CFG.factions[id].name}</span><span class="npVal" data-leg="${id}"></span></span>`).join('');
+ for(const id of[...E.FIDS,'undecided']){
+   const el=document.querySelector(`[data-leg="${id}"]`);
+   if(el)el.textContent=totals[id].toFixed(1)+'%';}
+ $('#pieWrap').classList.toggle('low',totals[st.player]<E.CFG.share.lowShare);
+ $('#pieWrap').classList.toggle('chillFlash',PEOPLE.some(pp=>chillOf(pp)));
+ /* 警报/低份额/任一冷脸: 木板抖+红光+总份额红; 全解除即停 */
+ $('#pieWrap').classList.toggle('alert',!!st.warn
+   ||totals[st.player]<E.CFG.share.lowShare||PEOPLE.some(pp=>chillOf(pp)));
+}
+/* 第四观察者仓库: 箱堆随负担长, 过线变色抖动(不说明阈值), 大扫除直接止漏 */
+let lastPileKey='';
+function paintWarehouse(){
+ const el=$('#warehouse');if(!el||!started)return;
+ const f=st.factions[st.player],b=dispBurden===null?E.burden(st,f):dispBurden;
+ const boxesF=Math.max(0,Math.min(24,b/2.5)),boxes=Math.floor(boxesF);
+ const why=cantReason('refactor');
+ const cls=b>=30?'danger':b>=22?'hot':'';
+ const word=b>=35?'要爆仓了！':b>=26?'堆高了……':b>=16?'有点堆了':'还算清爽';
+ /* 原地更新不重建: AP变化不再换掉大扫除按钮(按住点击目标不脱离文档) */
+ if(!$('#sweepBtn')){
+   el.innerHTML=`<div class="pile" id="pile"></div>
+  <div class="info"><h2>📦 仓库</h2><div class="who" id="wareWho"></div>
+  <span class="moodTag" id="wareTag"></span></div>
+  <button id="sweepBtn">🧹 大扫除<small id="sweepSub"></small></button>`;
+   el.onclick=openDrawer;
+   $('#sweepBtn').onclick=e=>{e.stopPropagation();
+     if(e.detail>0&&downOutside(e.currentTarget)){openDrawer();return;} /* 同红包 */
+     warehouseSweep();};
+   lastPileKey='';
+ }
+ const key=boxes+'|'+cls+'|'+Math.round((boxesF-boxes)*4);
+ if(key!==lastPileKey){lastPileKey=key;
+   const frac=boxesF-boxes;
+   $('#pile').innerHTML=(('<span class="box '+cls+'"></span>').repeat(boxes)
+     +(frac>0.08&&boxes<24?`<span class="box ${cls}" style="transform:scaleY(${frac.toFixed(2)});transform-origin:bottom;opacity:${(0.35+0.65*frac).toFixed(2)}"></span>`:''))
+     ||'<span style="font-size:12px;font-weight:800;color:#8a6a42">空空如也</span>';}
+ const over=E.overloaded(st,f);
+ $('#wareWho').textContent=over?'塞爆了！':word;
+ const tag=$('#wareTag');
+ tag.className='moodTag '+(over||b>=30?'m-angry':b>=16?'m-meh':'m-happy');
+ tag.textContent=over?'😡 塞爆了，翻倍了快扫':b>=30?'😡 箱子要倒了':b>=16?'🙄 该收拾了':'😎 清爽';
+ el.classList.toggle('alert',b>=30); /* 仓库红档抖+红光, 扫回红档下即停 */
+ $('#sweepBtn').disabled=!!why;
+ $('#sweepBtn').classList.toggle('sweepHot',over&&!why); /* 过载高亮扫解, 解除撤 */
+ $('#sweepSub').textContent=why==='没啥可扫'?why:priceText('refactor');
+}
+function warehouseSweep(){
+ const f=st.factions[st.player];
+ const beforeAgg=engineAgg(),res=E.act(st,st.player,'refactor');
+ if(!res.ok){paintWarehouse();return;}
+ queuePlayerGain(beforeAgg,engineAgg(),'refactor','大扫除');
+ disp={...targets(),sup:disp.sup,und:disp.und};
+ lastPileKey='';paintTop();renderTicker();updateBars();
+ floatNote($('#warehouse'),`📦 -${fmt(res.cleared)}`);
+}
+const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+function apDisplayVal(){return apShown!==null?apShown:st.factions[st.player].ap;}
+function apFilFrac(){
+ const f=st.factions[st.player];
+ if(f.ap>=E.CFG.apCap)return 1; /* 满格细丝停满暂停 */
+ return Math.min(1,Math.max(0,f.apProg+E.apRegenRate(st,f)*acc));
+}
 function paintTop(){
  const f=st.factions[st.player];
- $('#top').innerHTML=`<b>🏕️ 三核演义</b>
-  <span class="pill">第 ${Math.min(st.month,12)} / 12 月</span>
-  <span class="pill" id="apPill">⚡ <span id="apNum">${Math.round(disp.ap)}</span></span>
-  <span class="pill" id="fundPill">💰 <span id="fundNum">${Math.round(disp.funds)}</span></span>
+ const apVal=apDisplayVal(),full=f.ap>=E.CFG.apCap;
+ /* 顶栏原地更新不重建DOM: 每tick换掉战况按钮会让按住的点击目标脱离文档 */
+ if(!$('#warBtn')){
+   $('#top').innerHTML=`<b>🏕️ 三核演义·实时</b>
+  <span class="pill apPill" id="apPill">⚡ <span id="apNum"></span><span id="apFull"></span><span class="apFil"><i id="apFilFill"></i></span></span>
+  <span class="pill">💰 <span id="fundNum"></span></span>
   <button id="warBtn">🗺️ 战况</button>`;
- $('#warBtn').onclick=openDrawer;
- if(f.skipNext)$('#hint').textContent='🍵 这个月你被请喝茶，动不了，听听大家骂什么吧';
- else if(!st.over)$('#hint').textContent='大家都在骂什么？点个人听听 👇';
-}
-let rollRaf=null,rollToken=0;
-function rollTop(dur=850){
- const to=targets(),from=JSON.parse(JSON.stringify(disp));
- cancelAnimationFrame(rollRaf);
- const token=++rollToken;
- setTimeout(()=>{if(token!==rollToken)return;disp=targets();paintTop();renderCards(false);if(cur)refreshSheetBar();},dur+150);
- let t0=null;
- function frame(t){
-  if(t0===null)t0=t;
-  const p=Math.max(0,Math.min(1,(t-t0)/dur));
-  const e=p<.45?2.2*p*p:1-Math.pow(-2*p+2,2)/2;
-  disp.funds=from.funds+(to.funds-from.funds)*e;
-  disp.ap=from.ap+(to.ap-from.ap)*e;
-  disp.und=from.und+(to.und-from.und)*e;
-  for(const id of E.FIDS)disp.sup[id]=from.sup[id]+(to.sup[id]-from.sup[id])*e;
-  paintTop();renderCards(false);if(cur)refreshSheetBar();
-  if(p<1)rollRaf=requestAnimationFrame(frame);
+   $('#warBtn').onclick=openDrawer;
  }
- rollRaf=requestAnimationFrame(frame);
+ $('#apPill').classList.toggle('full',full);
+ $('#apNum').textContent=apVal;
+ $('#apFull').textContent=full?' 满':'';
+ $('#apFilFill').style.width=(apFilFrac()*100).toFixed(1)+'%';
+ $('#fundNum').textContent=Math.floor(dispFunds===null?disp.funds:dispFunds);
+ paintPie();paintWarehouse();
+ $('#hint').textContent=st.warn?WARN_HINT[Math.floor(st.warn.until)%WARN_HINT.length]
+   :f.support<E.CFG.share.lowShare?'🥶 份额快没了！赶紧解决投诉抢回来！'
+   :'谁不满意谁冒泡，点个人听听 👇';
+}
+/* 落点弹: 计数脉冲 + ⚡️+1浮起(逐个, 不糊成+3) */
+function popAp(still){
+ const pill=$('#apPill');if(!pill)return;
+ pill.classList.remove('roll');void pill.offsetWidth;pill.classList.add('roll');
+ const r=pill.getBoundingClientRect(),el=document.createElement('div');
+ el.className='apPlus'+(still?' still':'');el.textContent='⚡️+1';
+ el.style.left=(r.left-44+Math.random()*10-5)+'px'; /* 顶栏与饼图行空档, 不压计数 */
+ el.style.top=(still?r.bottom-14:r.bottom+2)+'px';
+ document.body.appendChild(el);
+ if(!still)requestAnimationFrame(()=>{el.style.top=(r.bottom-30)+'px';
+   el.style.opacity='0';el.style.transform='scale(1.25)';});
+ setTimeout(()=>el.remove(),still?60000:850);
+}
+/* 细丝逐帧走(计时进度含未落tick的acc), 计数与引擎整数同步(连弹中除外) */
+function updateApFilament(){
+ const fill=$('#apFilFill');if(!fill||!started)return;
+ fill.style.width=(apFilFrac()*100).toFixed(1)+'%';
+ if(apShown===null){const n=$('#apNum');
+   if(n&&n.textContent!=String(st.factions[st.player].ap))paintTop();}
 }
 function renderTicker(){
  const x=st.feed[0];
- $('#ticker').innerHTML=x?`<b>江湖</b> 【${x.month}月】${esc(x.text)}${x.kind==='flavor'?' <small>改编自公开 issue</small>':''}`
-  :'<b>江湖</b> 暂时平静……才怪，上面三位已经在骂了。';
+ $('#ticker').innerHTML=x?`<b>江湖</b> [${mmss(x.t)}] ${esc(x.text)}`
+  :'<b>江湖</b> 暂时平静……';
 }
-
-/* ---------- home cards ---------- */
 function renderCards(bind=true){
  $('#cards').innerHTML=PEOPLE.map(p=>{
   const mood=moodOf(p),teaser=complaints(p)[0].say;
-  return `<article class="card" data-id="${p.id}">${barHTML(p)}
+  const pkt=p.id==='boss'&&st.factions[st.player].packet;
+  return `<article class="card${chillOf(p)?' chill alert':''}" data-id="${p.id}" data-mood="${mood}" data-chill="${chillOf(p)||''}">${barHTML(p)}
    <div class="row"><div class="face" id="face-${p.id}">${faceSVG(p,mood)}</div>
     <div class="info"><h2>${p.name}</h2><div class="who">${p.who}</div>
-    <div class="teaser">“${esc(teaser)}”</div>
-    <span class="moodTag m-${mood}">${MOOD_TXT[MOODS.indexOf(mood)]}</span></div></div>
+    <div class="teaser${dissatisfied(p)?'':' quiet'}">“${esc(teaser)}”</div>
+    ${moodTagHTML(p,mood)}</div></div>
+   ${pkt?`<button id="packet">🧧 红包 ${pkt.amt} 点收</button>`:''}
    <div class="go">›</div></article>`;}).join('');
+ lastPacket=!!st.factions[st.player].packet;
  if(bind)document.querySelectorAll('.card').forEach(c=>c.onclick=()=>openSheet(c.dataset.id));
+ updateBars();
+ bindPacket();
 }
-
-/* ---------- complaint sheet ---------- */
-function gainOf(key){
- const m=E.CFG.factions[st.player].mods,f=st.factions[st.player];
- if(key==='selfdev')return E.CFG.actions.selfdev.gain+(m.selfdevGain||0);
- if(key==='compat')return E.CFG.actions.compat.gain;
- if(key==='feature')return E.CFG.actions.feature.gain+(m.featureGain||0);
- if(key==='platform')return E.CFG.actions.platform.gain+(m.platformGain||0);
- if(key==='ads')return E.CFG.actions.ads.gain*(m.adsMul||1)/(1+f.adsUsed*E.CFG.actions.ads.diminish);
- return 0;
+/* 浏览器触摸吸附会把按钮上方~8px的点吸附到按钮(click坐标也被改到框内),
+   只有pointerdown保留原始坐标: 记下它, 按钮点击时按原始坐标验命中,
+   视觉框外一律算点卡/点仓库, 命中不超视觉 */
+let lastDown=null;
+document.addEventListener('pointerdown',e=>{lastDown={x:e.clientX,y:e.clientY,t:Date.now()};},true);
+/* 真机点卡不弹根因(Takuma复判, 合成click证伪): 卡片只靠click, 真手指漂移>=~15px
+   浏览器就pointercancel并吞click(滚动接管判定), touchend还在但没人听.
+   修: touchend按位移<44px+时长<700ms+页面没真滚(scrollY变化<6)判tap, 直接触发目标click;
+   真滚动位移大/页面滚了不误开. 鼠标/笔走pointerup同容差. 随后原生click去重吞掉.
+   触摸期间冻结卡片动态布局(气泡显隐/脸/红包), 手指下不跳高. */
+let tapRec=null,tapSuppressUntil=0,touchActive=false;
+const TAP_SEL='.card,#warehouse,#ticker,button';
+document.addEventListener('touchstart',e=>{
+  touchActive=true;
+  const t=e.changedTouches[0];
+  const el=t.target.closest?t.target.closest(TAP_SEL):null;
+  tapRec=el?{el,x:t.clientX,y:t.clientY,t:Date.now(),sy:scrollY}:null;
+},{passive:true,capture:true});
+document.addEventListener('touchend',e=>{
+  touchActive=false;
+  if(!tapRec)return;
+  const t=e.changedTouches[0],r=tapRec;tapRec=null;
+  const dist=Math.hypot(t.clientX-r.x,t.clientY-r.y);
+  if(dist<44&&Date.now()-r.t<700&&Math.abs(scrollY-r.sy)<6
+     &&r.el.isConnected&&!r.el.disabled){
+    tapSuppressUntil=Date.now()+600;
+    r.el.click();
+  }
+},{passive:true,capture:true});
+document.addEventListener('touchcancel',()=>{touchActive=false;tapRec=null;},{passive:true,capture:true});
+document.addEventListener('pointerup',e=>{
+  if(e.pointerType==='touch')return; /* 触摸走touchend */
+  const el=e.target.closest?e.target.closest(TAP_SEL):null;
+  if(el&&lastDown&&Math.hypot(e.clientX-lastDown.x,e.clientY-lastDown.y)>=8
+     &&Math.hypot(e.clientX-lastDown.x,e.clientY-lastDown.y)<44&&el.isConnected&&!el.disabled){
+    tapSuppressUntil=Date.now()+600;el.click();
+  }
+},true);
+document.addEventListener('click',e=>{
+  if(e.detail>0&&Date.now()<tapSuppressUntil){e.stopPropagation();e.preventDefault();}
+},true);
+function downOutside(el){
+  if(!lastDown||Date.now()-lastDown.t>1000)return false;
+  const r=el.getBoundingClientRect();
+  return lastDown.x<r.left||lastDown.x>r.right||lastDown.y<r.top||lastDown.y>r.bottom;
 }
-function effectText(key){
- if(key==='refactor')return '负担 -8 · 只图清爽';
- if(key==='cut')return '负担大降 · 支持 -2%';
- if(key==='rest')return '精力 +30 · 整月';
- const extra=['selfdev','feature','platform','compat'].includes(key)?' · 多一箱':'';
- return `支持约 +${fmt(gainOf(key))}%${extra}`;
+function bindPacket(){
+ const pk=$('#packet');
+ if(pk)pk.onclick=e=>{e.stopPropagation();
+   if(e.detail>0&&downOutside(pk)){openSheet('boss');return;}
+   const amt=E.collectPacket(st);
+   if(amt){floatNote(pk,'+'+amt+' 💰');pk.remove();lastPacket=false;
+     disp={...targets(),sup:disp.sup,und:disp.und};paintTop();}};
+}
+let lastPacket=false;
+function updateCardsDynamic(){
+ if(!touchActive){ /* 触摸中冻结布局: 气泡显隐/换脸/红包增删不让手指下卡片跳高 */
+ const pkt=!!st.factions[st.player].packet;
+ if(pkt!==lastPacket){ /* 红包出现/消失只增删按钮, 不重建三卡丢点击 */
+   lastPacket=pkt;
+   const boss=document.querySelector('.card[data-id="boss"]');
+   if(pkt&&boss&&!$('#packet')){
+     const b=document.createElement('button');b.id='packet';
+     b.textContent=`🧧 红包 ${st.factions[st.player].packet.amt} 点收`;
+     boss.appendChild(b);bindPacket();
+   }else if(!pkt&&$('#packet'))$('#packet').remove();
+ }
+ for(const p of PEOPLE){
+   const card=document.querySelector(`.card[data-id="${p.id}"]`);if(!card)continue;
+   const mood=moodOf(p),chill=chillOf(p)||'';
+   if(card.dataset.mood!==mood||card.dataset.chill!==chill){
+     card.dataset.mood=mood;card.dataset.chill=chill;
+     card.classList.toggle('chill',!!chill);
+     card.classList.toggle('alert',!!chill); /* 冷脸解除即停抖停红 */
+     const face=card.querySelector('.face');if(face)face.innerHTML=faceSVG(p,mood);
+     const tag=card.querySelector('.moodTag');
+     if(tag)tag.outerHTML=moodTagHTML(p,mood);}
+   const teaser=card.querySelector('.teaser'),txt='“'+complaints(p)[0].say+'”';
+   if(teaser){if(teaser.textContent!==txt)teaser.textContent=txt;
+     teaser.classList.toggle('quiet',!dissatisfied(p));}
+ }
+ }
+ updateBars();paintPie();paintWarehouse();
 }
 function cantReason(key){
  const f=st.factions[st.player];
- if(st.over)return '本局结束了';
+ if(st.over)return '凉了';
  if(f.out)return '你出局了';
- if(f.skipNext)return '本月停更';
- if(f.rested)return '已躺平了';
- if(key==='rest'&&f.acted.length)return '已忙开了，睡不着';
+ if(st.t<f.lockUntil)return '喝茶中，没动静';
+ if(key==='rest')return st.t<f.sleepCdUntil?'刚睡过，睡不着':'';
  if(key==='cut'&&!f.items.some(i=>i.type==='protocol'))return '没旧的可拆了';
+ if(key==='refactor'&&E.rawBurden(st,f)<=0)return '没啥可扫';
  const c=E.actionCost(st,f,key);
  if(c.funds>f.funds)return '钱不够了';
  if(c.ap>f.ap)return '行动力不够了';
  return '';
 }
+/* 按钮只标价(Takuma原执行): 只行动名+价, 效果靠反馈探索, 不写效果副文案.
+   过载翻倍价直接标在按钮上(翻倍提示扫), 极客免单划线保留, 钱/AP不够置灰. */
+function priceText(act){
+ const f=st.factions[st.player],c=E.actionCost(st,f,act);
+ if(act==='rest')return '不花 ⚡';
+ const parts=[];
+ if(f.freeNext&&act!=='ads'){
+   const raw={...f,freeNext:false};
+   const orig=E.actionCost(st,raw,act).ap;
+   if(orig>0)parts.push(`<s>${orig}⚡</s> 极客请客免单`);
+ }else if(c.ap>0)parts.push(`${c.ap}⚡`);
+ if(c.funds>0)parts.push(`${c.funds}💰`);
+ return parts.join(' + ')||'不花 ⚡';
+}
 function bubbleHTML(p,b){
- const done=doneSet.has(`${st.month}:${p.id}:${b.say}`);
- const c=E.actionCost(st,st.factions[st.player],b.act);
- const cost=b.act==='ads'?'花 30 💰':b.act==='rest'?'花整个月':`花 ${c.ap} ⚡`;
+ const done=doneSet.has(`${win40()}:${p.id}:${b.say}`);
  const why=done?'':cantReason(b.act);
  return `<div class="bubble ${b.hot?'hot':''} ${done?'done':''}" data-say="${esc(b.say)}">
   <div class="say">${b.hot?'<span class="hotTag">刚发生的</span>':''}“${done?'好点了好点了，先这样吧。':esc(b.say)}”</div>
   <button class="fix" data-act="${b.act}" data-fix="${esc(b.fix)}" ${done||why?'disabled':''}>
-   ${done?'✓ 搞定':esc(b.fix)}<small>${done?'':cost}</small>
-   <small class="fx">${done?'':why||effectText(b.act)}</small></button></div>`;
+   ${done?'✓ 搞定':esc(b.fix)}<small>${done?'':priceText(b.act)}</small></button></div>`;
 }
 function sheetHTML(p){
  const mood=moodOf(p);
  return `<div class="head"><div class="face" id="sheetFace">${faceSVG(p,mood)}</div>
-   <div><h2>${p.name}怎么说</h2><div class="sub">大多数人的评价 · 骂得越凶，越得听</div>
-   <span class="moodTag m-${mood}">${MOOD_TXT[MOODS.indexOf(mood)]}</span></div>
+   <div class="headTxt"><h2>${p.name}怎么说</h2><div class="sub">大多数人的评价</div>
+   ${moodTagHTML(p,mood)}</div>
    <button id="closeBtn">✕</button></div>
   <div id="sheetBar">${barHTML(p)}</div>
   <div class="bubbles">${complaints(p).map(b=>bubbleHTML(p,b)).join('')}</div>`;
@@ -451,173 +969,391 @@ function openSheet(id){
  cur=PEOPLE.find(p=>p.id===id);
  $('#sheet').innerHTML=sheetHTML(cur);
  $('#sheet').classList.add('on');$('#scrim').classList.add('on');
- bindSheet();
+ bindSheet();paintTop();
  const f=$('#sheetFace');f.classList.remove('duang');void f.offsetWidth;f.classList.add('duang');
 }
-function refreshSheetBar(){
- const el=$('#sheetBar');if(el&&cur)el.innerHTML=barHTML(cur);
-}
 function closeSheet(){
- $('#sheet').classList.remove('on');$('#scrim').classList.remove('on');cur=null;renderCards();
+ $('#sheet').classList.remove('on');$('#scrim').classList.remove('on');cur=null;
+ if(started){updateCardsDynamic();paintTop();} /* 不重建三卡, 关菜单后立刻点不丢 */
 }
 $('#scrim').onclick=closeSheet;
-
 function resolve(btn){
- const row=btn.parentElement,say=row.dataset.say,key=btn.dataset.act;
- const before=st.factions[st.player].support;
+ const row=btn.parentElement,say=row.dataset.say;
+ const key=btn.dataset.act==='rest'?'sleep':btn.dataset.act;
+ const fix=btn.dataset.fix||'';
+ const sayEl=row.querySelector('.say'),sayRect=sayEl.getBoundingClientRect();
+ const apBefore=st.factions[st.player].ap;
+ const beforeAgg=engineAgg();
  const res=E.act(st,st.player,key);
  if(!res.ok){openSheet(cur.id);return;}
- doneSet.add(`${st.month}:${cur.id}:${say}`);
+ /* AP离散授予: 睡实际到账逐个计数连弹(间隔120ms), 不+3糊; 其余动作消费原样即时扣 */
+ apAnimTimers.forEach(clearTimeout);apAnimTimers=[];
+ if(key==='sleep'&&(res.apGain||0)>0)apShown=apBefore;else apShown=null;
+ const gain=queuePlayerGain(beforeAgg,engineAgg(),key,fix);
+ if((res.burst||0)>0)shareGlowUntil=flowClock+1.4;
+ doneSet.add(`${win40()}:${cur.id}:${say}`);
  const r=btn.getBoundingClientRect();
  for(let n=0;n<6;n++){const c=document.createElement('div');c.className='coin';
-  c.textContent=key==='ads'?'💰':'⚡';
+  c.textContent=key==='ads'?'💰':key==='sleep'?'💤':'⚡';
   c.style.left=(r.left+r.width/2)+'px';c.style.top=r.top+'px';document.body.appendChild(c);
   requestAnimationFrame(()=>{c.style.left=(60+Math.random()*140)+'px';c.style.top='8px';
    c.style.opacity='0';c.style.transform='scale(.5) rotate(200deg)';});
   setTimeout(()=>c.remove(),850);}
- const dSup=st.factions[st.player].support-before;
- if(Math.abs(dSup)>=0.05){
-  const ft=document.createElement('div');ft.className='floatTxt';
-  ft.textContent=(dSup>0?'+':'')+fmt(dSup)+'%';
-  ft.style.color=dSup>0?'#2f9e44':'#c22e33';
-  ft.style.left=(r.left-26)+'px';ft.style.top=(r.top-16)+'px';document.body.appendChild(ft);
-  requestAnimationFrame(()=>{ft.style.top=(r.top-78)+'px';ft.style.opacity='0';});
-  setTimeout(()=>ft.remove(),1050);
- }
- if(key==='refactor')floatNote(btn,'清爽了 ✨');
- if(key==='rest')floatNote(btn,'精力 +30 🔥');
- if(key==='cut')floatNote(btn,'拆了 🪓');
- /* re-render sheet (done bubble green, other buttons re-priced), keep scroll */
  const sc=$('#sheet').scrollTop;
  $('#sheet').innerHTML=sheetHTML(cur);$('#sheet').scrollTop=sc;bindSheet();
  const doneRow=[...document.querySelectorAll('.bubble')].find(x=>x.dataset.say===say);
  if(doneRow)doneRow.classList.add('pop');
  const f=$('#sheetFace');f.classList.remove('duang');void f.offsetWidth;f.classList.add('duang');
- rollTop();renderTicker();
+ disp={...targets(),sup:disp.sup,und:disp.und};paintTop();renderTicker();updateBars();
+ /* 得落条: 气泡飞向主条, 撞条涨, 浮字一位小数实数 */
+ const segName={user:'普通用户',geek:'极客',boss:'机场主老板'};
+ const target=gain.main==='warehouse'?$('#warehouse')
+   :gain.main==='pie'?$('#pieWrap')
+   :gain.main==='ap'?($('#apPill')||$('#pieWrap')):$('#sheet .barWrap');
+ const floatTxt=gain.main==='warehouse'?`📦 -${fmt(res.cleared||0)}`
+   :gain.main==='pie'?'份额 -2%'
+   :gain.main==='ap'?'💤 睡醒了'
+   :gain.main==='all'?`三条 +${gain.burstPoints.toFixed(1)}%`
+   :(gain.main===cur.id?'':segName[gain.main]+' ')+`+${gain.burstPoints.toFixed(1)}%`;
+ flyToBar(say,sayRect,target,floatTxt);
+ if(key==='sleep'&&(res.apGain||0)>0){
+   for(let i=1;i<=res.apGain;i++){
+     apAnimTimers.push(setTimeout(()=>{
+       apShown=apBefore+i;paintTop();popAp();
+       if(i===res.apGain)apShown=null; /* 弹完与引擎整数同步 */
+     },i*120));
+   }
+ }
 }
-function floatNote(btn,txt){
- const r=btn.getBoundingClientRect(),ft=document.createElement('div');
+function flyToBar(text,fromRect,target,floatTxt){
+ if(!target)return;
+ const chip=document.createElement('div');chip.className='flyChip';
+ chip.textContent='💬 '+text;
+ chip.style.left=fromRect.left+'px';chip.style.top=fromRect.top+'px';
+ document.body.appendChild(chip);
+ const tr=target.getBoundingClientRect();
+ const inSheet=!!target.closest('#sheet');
+ /* 轨迹避标题: 落点在条下沿从下方撞入, 弧线下沉, 全程不进菜单标题区 */
+ const destX=Math.min(Math.max(8,tr.left+tr.width*0.32-chip.offsetWidth/2),
+   Math.max(8,innerWidth-chip.offsetWidth-8));
+ const destY=inSheet?tr.bottom+4:tr.top+tr.height/2-12;
+ const sx=fromRect.left,sy=fromRect.top;
+ const cx=(sx+destX)/2,cy=Math.max(sy,destY)+26; /* 控制点下沉, 弧线绕开标题 */
+ const pt=t=>{const u=1-t;return{x:u*u*sx+2*u*t*cx+t*t*destX,
+   y:u*u*sy+2*u*t*cy+t*t*destY};};
+ /* 飞饼图/仓库必经标题区时标题让位淡出, 落点后恢复 */
+ const sheet=$('#sheet'),head=sheet.querySelector('.head');
+ const crossesTitle=sheet.classList.contains('on')&&head&&destY<head.getBoundingClientRect().bottom;
+ if(crossesTitle)sheet.classList.add('yieldHead');
+ if(freezeFly){ /* 评审摆拍: 停在半途 */
+   const p=pt(flyFrac);
+   chip.style.left=p.x+'px';chip.style.top=p.y+'px';
+   chip.style.transform='scale(.92) rotate(-2deg)';
+   return;
+ }
+ const frames=[0,.25,.5,.75,1].map(t=>{const p=pt(t);return{
+   transform:`translate(${p.x-sx}px,${p.y-sy}px) scale(${1-.28*t}) rotate(${-2*t}deg)`,
+   opacity:String(1-.75*t),offset:t};});
+ chip.animate(frames,{duration:500,easing:'cubic-bezier(.3,.7,.3,1)',fill:'forwards'});
+ setTimeout(()=>{chip.remove();sheet.classList.remove('yieldHead');
+   const wrap=target.closest('.barWrap')||target;
+   wrap.classList.remove('hit');void wrap.offsetWidth;wrap.classList.add('hit');
+   floatNote(target,floatTxt,inSheet);
+ },500);
+}
+function floatNote(el,txt,below){
+ const r=el.getBoundingClientRect(),ft=document.createElement('div');
  ft.className='floatTxt';ft.textContent=txt;ft.style.color='#2f9e44';
- ft.style.left=(r.left-30)+'px';ft.style.top=(r.top-16)+'px';document.body.appendChild(ft);
- requestAnimationFrame(()=>{ft.style.top=(r.top-78)+'px';ft.style.opacity='0';});
+ if(below){ /* 菜单内浮字从条下升到条面, 不压标题 */
+   ft.style.left=(r.left+r.width*0.3)+'px';ft.style.top=(r.bottom+8)+'px';
+   document.body.appendChild(ft);
+   requestAnimationFrame(()=>{ft.style.top=(r.bottom-30)+'px';ft.style.opacity='0';});
+ }else{
+   ft.style.left=(r.left-30)+'px';ft.style.top=(r.top-16)+'px';document.body.appendChild(ft);
+   requestAnimationFrame(()=>{ft.style.top=(r.top-78)+'px';ft.style.opacity='0';});
+ }
  setTimeout(()=>ft.remove(),1050);
 }
-
-/* ---------- drawer: tribe / ledger / inventory / news ---------- */
 function openDrawer(){
  const f=st.factions[st.player],fc=E.CFG.factions[st.player];
- const byType=t=>f.items.filter(i=>i.type===t);
  const rows=['protocol','feature','platform','compat'].map(t=>{
-  const items=byType(t);if(!items.length)return'';
-  return `<div class="kv"><span>${{protocol:'🧪 协议',feature:'🛡️ 功能',platform:'📱 平台',compat:'🧩 兼容层'}[t]} × ${items.length}</span><span>负担 +${items.length*E.CFG.burden[t]}</span></div>`;
+  const items=f.items.filter(i=>i.type===t);if(!items.length)return'';
+  return `<div class="kv"><span>${{protocol:'🧪 协议',feature:'🛡️ 功能',platform:'📱 平台',compat:'🧩 兼容层'}[t]} × ${items.length}</span></div>`;
  }).join('');
  $('#drawer').innerHTML=`<button class="x" id="drawerX">✕</button>
   <h3>🗺️ 战况（部落退居幕后）</h3>
   <div class="tribeMini">🌋🏕️⛺🛖🏝️</div>
-  <p>极客火山 · 手机平原 · 机场港 · 机房大陆 · 路由高原。
-  三家部落的旗帜还在那儿插着，但台前唱戏的，是那三张脸。</p>
   <h3>${fc.emoji} ${fc.name} · 账本</h3>
-  <div class="kv"><span>支持率</span><b>${fmt(f.support)}%</b></div>
-  ${E.FIDS.filter(id=>id!==st.player).map(id=>`<div class="kv"><span>${E.CFG.factions[id].emoji} ${E.CFG.factions[id].name}</span><b>${fmt(st.factions[id].support)}%</b></div>`).join('')}
-  <div class="kv"><span>观望</span><b>${fmt(st.undecided)}%</b></div>
-  <div class="kv"><span>行动力 / 资金</span><b>⚡${f.ap} · 💰${Math.floor(f.funds)}</b></div>
-  <div class="kv"><span>精力</span><b>${Math.max(0,Math.round(f.energy))} / 100${f.burnouts?' · 过劳 '+f.burnouts+' 次':''}</b></div>
-  <div class="kv"><span>仓库负担（取整）</span><b>${Math.round(E.burden(st,f))}</b></div>${rows}
-  <div class="legend">负担越重，仓库越容易出事，bug、精力、行动力都会被它拖累。箱子堆得越高，越该大扫除收拾家底了。</div>
-  <h3>家底清单</h3><div class="chips">${f.items.map(i=>`<span>${i.type==='protocol'?'🧪':i.type==='feature'?'🛡️':i.type==='platform'?'📱':'🧩'} ${esc(i.name)}${i.identified?'（已识别）':i.type==='protocol'?' · '+i.age+'月':''}</span>`).join('')||'空空如也'}</div>
+  <div class="kv namePct me"><span class="npName">🥧 你 ${fc.name} 份额</span><span class="npVal">${fmt(f.support)}%</span></div>
+  <div class="kv namePct"><span class="npName">活了 / 份额峰值</span><span class="npVal">${mmss(st.t)} · ${fmt(f.peak)}%</span></div>
+  ${E.FIDS.filter(id=>id!==st.player).map(id=>`<div class="kv namePct"><span class="npName">${E.CFG.factions[id].emoji} ${E.CFG.factions[id].name}${st.factions[id].out?'（凉了）':''}</span><span class="npVal">${fmt(st.factions[id].support)}%</span></div>`).join('')}
+  <div class="kv namePct"><span class="npName">观望</span><span class="npVal">${fmt(st.undecided)}%</span></div>
+  <div class="kv"><span>⚡ / 💰</span><b>⚡${f.ap} · 💰${Math.floor(f.funds)}</b></div>
+  ${rows}
+  <h3>家底清单</h3><div class="chips">${f.items.map(i=>`<span>${i.type==='protocol'?'🧪':i.type==='feature'?'🛡️':i.type==='platform'?'📱':'🧩'} ${esc(i.name)}${i.identified?'（已识别）':''}</span>`).join('')||'空空如也'}</div>
   <h3>江湖快讯</h3><div class="feed">${st.feed.slice(0,16).map(x=>
-   `<div class="${x.kind==='event'?'ev':x.kind==='flavor'?'flavor':''}">【${x.month}月】${esc(x.text)}${x.kind==='flavor'?' <small>改编自公开 issue</small>':''}</div>`).join('')||'<div>江湖暂时平静。</div>'}</div>
-  <h3>怎么看这三张脸</h3><div class="legend">每人头上的条是这一群人里三家各占多少，灰的是观望。脸越臭，说明你在这一群混得越差；点人听投诉，点解决按钮花行动力、花钱，条和脸都会动。</div>`;
+   `<div class="${x.kind==='event'?'ev':''}">[${mmss(x.t)}] ${esc(x.text)}</div>`).join('')||'<div>江湖暂时平静。</div>'}</div>`;
  $('#drawer').classList.add('on');
  $('#drawerX').onclick=()=>$('#drawer').classList.remove('on');
 }
 $('#ticker').onclick=openDrawer;
-
-/* ---------- month / result / pick ---------- */
 function showBanner(type){
- const b=BANNER[type];if(!b)return;
+ const pool=BANNER[type];if(!pool)return;
+ const b=pickRot(pool);
  const el=$('#banner');el.innerHTML=`${b[0]}<small>${b[1]}</small>`;
  el.classList.add('on');
  clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>el.classList.remove('on'),4200);
 }
-$('#endBtn').onclick=()=>{
- if(!st||st.over||$('#pick').firstChild)return;
- closeSheet();$('#drawer').classList.remove('on');
- const feedBefore=st.feed.length;
- const ev=E.endMonth(st);
- lastEvent=ev?{type:ev.type,month:st.month-1}:null;
- rollTop();renderTicker();paintTop();
- if(ev)showBanner(ev.type);
- else{
-  const fresh=st.feed.slice(0,Math.max(0,st.feed.length-feedBefore));
-  const fl=fresh.find(x=>x.kind==='flavor');
-  if(fl){const el=$('#banner');
-   el.innerHTML=`🗣️ 江湖又吵起来了<small>${esc(fl.text)}（改编自公开 issue）</small>`;
-   el.classList.add('on');clearTimeout(bannerTimer);
-   bannerTimer=setTimeout(()=>el.classList.remove('on'),4200);}
+function popBubble(cls,text,seg,sticky){
+ const el=document.createElement('div');el.className=cls;el.textContent=text;
+ const face=seg?$('#face-'+seg):null;
+ if(face){ /* anchor over the lower face, clear of the card title/who line */
+   const r=face.getBoundingClientRect();
+   el.style.left='18px';
+   el.style.top=Math.max(152,Math.min(r.top+52,innerHeight-118))+'px';
+ }else{ /* unanchored: bottom toast above the ticker, clear of titles */
+   el.style.left='18px';
+   el.style.bottom='calc(88px + env(safe-area-inset-bottom,0px))';
  }
- $('#endBtn').disabled=st.over;
- if(st.over)setTimeout(showResult,ev?1500:600);
+ document.body.appendChild(el);
+ if(!sticky){
+   setTimeout(()=>{el.style.opacity='0';el.style.transform='translateY(-14px)';},2600);
+   setTimeout(()=>el.remove(),3200);
+ }
+}
+function handleEvents(evs){
+ for(const ev of evs){
+  if(ev.kind==='ap'&&ev.fid===st.player)pendingApPops++; /* 计时落点+1, paint后弹 */
+  if(ev.kind==='warn'){document.body.classList.add('warnSky');
+    const el=$('#banner');el.innerHTML=`${pickRot(WARN_BANNER)}<small>快上伪装 / 换协议藏好</small>`;
+    el.classList.add('on');}
+  if(ev.kind==='event'){document.body.classList.remove('warnSky');
+    lastEvent={type:ev.type,at:st.t};showBanner(ev.type);}
+  if(ev.kind==='ai'&&['selfdev','feature'].includes(ev.act))
+    popBubble('aiBubble',pickRot([`隔壁 ${E.CFG.factions[ev.fid].name} 更新了，你们呢？`,
+      `隔壁 ${E.CFG.factions[ev.fid].name} 又发新版了，你们呢？`,
+      `${E.CFG.factions[ev.fid].name} 免费卷时长了，你们呢？`]));
+  if(ev.kind==='gift'&&ev.fid===st.player){
+    const pool=ev.rescue?RESCUE[ev.seg]:PRAISE[ev.seg];
+    const line=pool[Math.floor(Math.random()*pool.length)];
+    popBubble('praise',`${ev.rescue?'🔥':'💚'} “${line}” 份额+${fmt(ev.shareGain||1.7)}%`,ev.seg);
+    shareGlowUntil=flowClock+1.4;
+    const face=$('#face-'+ev.seg);
+    if(face){face.classList.remove('duang');void face.offsetWidth;face.classList.add('duang');}
+  }
+  if(ev.kind==='out'&&ev.fid!==st.player)
+    popBubble('aiBubble',pickRot([`${E.CFG.factions[ev.fid].name} 份额没了，凉了，大家忘了。`,
+      `${E.CFG.factions[ev.fid].name} 没人用了，群都散了。`]));
+  if(ev.kind==='chill'&&ev.fid===st.player){
+    if(ev.phase==='grace')popBubble('chillBubble',pickRot(['🥶 群里没人理了……','🥶 群里冷冷清清……','🥶 发消息没人回了……']),ev.seg);
+    if(ev.phase==='escape')popBubble('praise',pickRot(['💚 群里有人理了！','💚 群里热闹起来了！','💚 有人回消息了！']),ev.seg);
+  }
+ }
+}
+let lastReal=performance.now(),acc=0;
+function loop(now){
+ requestAnimationFrame(loop);
+ const dtReal=Math.min(0.5,(now-lastReal)/1000);lastReal=now;
+ if(!started||paused||st.over)return;
+ const speed=cur?0.25:1; /* 菜单慢0.25是给玩家的规格: 只压引擎tick, 脸/条照常动是设计 */
+ acc+=dtReal*speed;
+ let stepped=false;
+ while(acc>=E.CFG.tick){acc-=E.CFG.tick;handleEvents(E.step(st,E.CFG.tick));stepped=true;
+   if(st.over)break;}
+ if(stepped){
+   syncTickFlow();
+   disp={...targets(),sup:disp.sup,und:disp.und};paintTop();renderTicker();
+   while(pendingApPops>0){pendingApPops--;popAp();}
+   if(st.over)showResult();
+ }
+ updateApFilament();
+ advanceFlows(dtReal);
+ if(!cur)updateCardsDynamic();else{updateBars();paintPie();paintWarehouse();}
+}
+requestAnimationFrame(loop);
+window.__sancore={get st(){return st},get disp(){return disp},shares,myShare,dispTotal,aggNorm,PEOPLE,SEG_W};
+$('#pauseBtn').onclick=()=>{
+ paused=!paused;
+ $('#pauseBtn').textContent=paused?'▶ 继续':'⏸ 暂停';
+ paintTop();
 };
 function showResult(){
- const w=st.winner,wc=w?E.CFG.factions[w]:null,pf=st.factions[st.player];
- const rows=E.FIDS.map(id=>[id,st.factions[id].support]).sort((a,b)=>b[1]-a[1])
-  .map(([id,s])=>`<div class="bar-row"><span class="nm">${E.CFG.factions[id].emoji} ${E.CFG.factions[id].name}</span>
-    <span class="bar"><i style="width:${Math.max(0,s)}%;background:${COL[id]}"></i></span>
-    <span class="val">${fmt(s)}%</span></div>`).join('');
- const endCopy=pf.out&&pf.support<5?'你的支持率跌破 5%，江湖除名。三张脸都不想看你了。'
-  :pf.out?'你过劳三次，江湖除名。先把觉睡好。'
-  :'十二个月结束，支持率最高者胜。看看三张脸，谁在笑。';
- $('#result').innerHTML=`<div class="card2"><div style="font-size:44px">${wc?wc.emoji:'🤷'}</div>
-  <h2>${w===st.player?'你拿下江湖！':wc?wc.name+' 拿下江湖':'无人胜出'}</h2>${rows}
-  <p style="color:#6b6350;font-size:13px">${endCopy}</p>
-  <button onclick="location.reload()">再来一局</button></div>`;
+ const f=st.factions[st.player];
+ const rec=JSON.parse(localStorage.getItem('sancore-live-record')||'{"t":0,"peak":0}');
+ const isRec=st.t>rec.t;
+ if(isRec)localStorage.setItem('sancore-live-record',JSON.stringify({t:Math.round(st.t),peak:Math.round(f.peak)}));
+ /* 终局饼: 你那块缩没了, 对手变大, 观望只剩小头; 流向账本说清被谁吃掉 */
+ const tot=E.FIDS.reduce((sum,id)=>sum+Math.max(0,st.factions[id].support),0)+Math.max(0,st.undecided)||1;
+ let a=-90;const slices=[...E.FIDS,'undecided'].map(id=>{
+   const v=Math.max(0,id==='undecided'?st.undecided:st.factions[id].support)/tot*100;
+   const d=v<=0.01?'':slicePath(a,a+v*3.6);a+=v*3.6;
+   return {id,v,d};});
+ const fl=st.flow?.[st.player]||{out:0,toRivals:0,byRival:{}};
+ const eater=Object.entries(fl.byRival).sort((x,y)=>y[1]-x[1])[0];
+ const eaterTxt=eater&&fl.out>0
+   ?`你漏掉的份额 ${Math.round(100*fl.toRivals/fl.out)}% 被隔壁吃走，${E.CFG.factions[eater[0]].emoji} ${E.CFG.factions[eater[0]].name} 吃得最多。`
+   :'三张脸最后看你一眼，扭头去骂别人了。';
+ $('#result').innerHTML=`<div class="card2"><div style="font-size:36px">🥶</div>
+  <h2>份额没了，凉了。</h2>
+  <svg viewBox="0 0 80 80" style="width:118px;height:118px">${slices.map(x=>
+    `<path d="${x.d}" fill="${COL[x.id]}" stroke="${x.id===st.player?'#fff8e8':'#54341a'}" stroke-width="${x.id===st.player?4.2:1.6}" style="${x.id===st.player?`filter:drop-shadow(0 0 3.5px ${COL[x.id]})`:''}"/>`).join('')}
+    <circle cx="40" cy="40" r="12.5" fill="#54341a" stroke="#ffd75e" stroke-width="2"/></svg>
+  <div class="pieLegend2">${slices.map(x=>
+    `<span class="namePct ${x.id===st.player?'me':''}"><span class="npName"><i style="background:${COL[x.id]}"></i>${x.id==='undecided'?'观望':(x.id===st.player?'你 ':'')+E.CFG.factions[x.id].name}</span><span class="npVal">${x.v.toFixed(1)}%</span></span>`).join('')}</div>
+  <p style="font-size:17px;font-weight:900;margin:10px 0 4px">活了 ${mmss(st.t)} · 份额峰值 ${fmt(f.peak)}%</p>
+  <p style="color:#6b6350;font-size:13px;margin:4px 0">${eaterTxt}<br>
+  ${isRec?'🏆 破纪录了！下次活得更久。':`纪录 ${mmss(rec.t)} · 峰值 ${rec.peak}%。差一点，再来？`}</p>
+  <button onclick="location.reload()">再活一次</button></div>`;
  $('#result').classList.add('on');
 }
 function start(pid,seed){
  st=E.newGame(pid,seed||Date.now()%100000000);
- disp=targets();lastEvent=null;doneSet.clear();
- document.body.classList.remove('pickMode');
+ initFlows();disp=targets();lastEvent=null;doneSet.clear();paused=false;started=true;
+ apShown=null;pendingApPops=0;apAnimTimers.forEach(clearTimeout);apAnimTimers=[];lastPileKey='';
+ dispBurden=null;dispFunds=null;matrixCache={key:'',m:null};
+ document.body.classList.remove('pickMode','warnSky'); /* 进局亮脸棋盘, 非菜单 */
  $('#pick').innerHTML='';$('#result').classList.remove('on');
- $('#bottom').style.visibility='';
+ $('#pauseBtn').textContent='⏸ 暂停';
  closeSheet();paintTop();renderCards();renderTicker();
- $('#endBtn').disabled=false;
 }
 function renderPick(){
+ /* 开始只留阵营三卡(Takuma): 人群全隐藏不渲染, 顶栏/饼图/底栏CSS隐藏 */
  document.body.classList.add('pickMode');
- st=E.newGame('rprx',42);disp=targets();
- paintTop();renderCards();renderTicker();
- $('#bottom').style.visibility='hidden';
- $('#pick').innerHTML=`<div class="sheet"><h1>三核演义 🏕️</h1>
- <div class="sub">十二个月 · 三张脸定胜负。选一位开发者陪他打。</div>
+ st=E.newGame('rprx',42);initFlows();disp=targets();started=false;
+ $('#cards').innerHTML='';
+ $('#pick').innerHTML=`<div class="sheet"><h1>三核演义 · 实时 🏕️</h1>
+ <div class="sub">选一位开发者，守住你的那块饼。</div>
  ${E.FIDS.map(id=>{const f=E.CFG.factions[id];return `<button class="pick" data-pick="${id}">
   <span class="ava">${f.emoji}</span><span><b>${f.name}</b><span class="tag" style="background:${COL[id]}">${f.tag}</span>
-  <span class="core"> ${f.core}</span><p>${f.desc}</p></span></button>`;}).join('')}</div>`;
+  <span class="core"> ${f.core}</span><p>${f.desc}</p></span><span class="startGo">开始 ▶</span></button>`;}).join('')}</div>`;
  document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>start(b.dataset.pick));
 }
-/* tribe backdrop silhouette */
 $('#bg').innerHTML=`<svg viewBox="0 0 390 300" preserveAspectRatio="none">
  <path d="M0 120 L70 40 L130 120 L200 60 L270 120 L330 50 L390 120 L390 300 L0 300Z" fill="#3f6b34"/>
  <g font-size="34"><text x="26" y="190">🏕️</text><text x="160" y="215">⛺</text><text x="300" y="190">🛖</text></g>
  <path d="M0 250 Q195 215 390 250 L390 300 L0 300Z" fill="#33582a"/></svg>`;
 renderPick();
 
-/* demo stages for review screenshots: ?stage=pick|home|menu|mood|event|result */
+/* demo stages: ?stage=pick|home|quiet|unhappy|pie|warehouse|waregif|warn|gift|praise|result|ap|apgif */
 const stage=new URLSearchParams(location.search).get('stage');
-if(stage==='home'){start('rprx',20261230);}
-if(stage==='menu'){start('rprx',20261230);openSheet('user');}
-if(stage==='mood'){start('rprx',20261230);openSheet('user');
- setTimeout(()=>{const b=document.querySelector('.bubble .fix');if(b&&!b.disabled)b.click();},600);}
-if(stage==='event'){start('rprx',20261230);
- st.factions.rprx.items=st.factions.rprx.items.filter(i=>i.type!=='feature');
- const ev=E.runEvent(st,()=>0.1,'firewall');
- lastEvent={type:ev.type,month:st.month-1};
- disp=targets();paintTop();renderCards();renderTicker();
- setTimeout(()=>showBanner('firewall'),300);}
-if(stage==='result'){start('rprx',20261230);
- let g=0;while(!st.over&&g++<20){
-  for(const k of['selfdev','feature','platform','compat'])E.act(st,'rprx',k);
-  E.endMonth(st);}
- disp=targets();paintTop();renderCards();renderTicker();
- $('#endBtn').disabled=true;showResult();}
+if(stage==='pick'){renderPick();}
+else if(stage){
+ start('rprx',20261230);
+ for(let i=0;i<40;i++)E.step(st,0.25); // 10s in (V5挂机30秒死, 摆拍不能久跑)
+ disp=targets();
+ if(stage==='warn'){st.warn={until:st.t+5,immune:{}};
+   document.body.classList.add('warnSky');
+   const el=$('#banner');el.innerHTML=`${pickRot(WARN_BANNER)}<small>快上伪装 / 换协议藏好</small>`;
+   el.classList.add('on');paused=true;}
+ if(stage==='gift'){st.factions.rprx.packet={amt:32,until:st.t+10};}
+ if(stage==='rescue'){st.factions.rprx.support=11;st.undecided=39;
+   disp=targets();paintTop();renderCards();
+   popBubble('praise','🔥 “兄弟撑住，别没啊！” 份额+2.7%','boss',true);paused=true;}
+ if(stage==='praise'){renderCards();popBubble('praise','💚 “拉同学入坑了！” 份额+1.7%','user',true);paused=true;}
+ if(stage==='chill'){ /* 冷脸帧: 用户份额滑破线, 宽限过后生效, 脸冷+饼闪+黑话 */
+   st.factions.rprx.support=16;st.undecided=34;
+   for(let i=0;i<20;i++)E.step(st,0.25);
+   disp=targets();paintTop();renderCards();
+   popBubble('chillBubble','🥶 群里没人理了……','user',true);paused=true;}
+ /* V5四帧: quiet安静/unhappy不满意冒泡/pie饼红低份额/warehouse仓库箱堆(+waregif逐帧扫) */
+ if(stage==='quiet'){st.factions.rprx.support=42;st.factions.cat.support=26;
+   st.factions.kt.support=20;st.undecided=12;st.factions.rprx.peak=42;
+   disp=targets();paintTop();renderCards();paused=true;}
+ if(stage==='unhappy'){st.factions.rprx.support=18;st.factions.cat.support=34;
+   st.factions.kt.support=34;st.undecided=14;
+   disp=targets();paintTop();renderCards();paused=true;}
+ if(stage==='pie'){st.factions.rprx.support=8.5;st.factions.cat.support=42;
+   st.factions.kt.support=43;st.undecided=6.5;st.factions.rprx.peak=41;
+   disp=targets();paintTop();renderCards();paused=true;}
+ if(stage==='warehouse'||stage==='waregif'){
+   const fr=stage==='warehouse'?0:Math.min(3,Math.max(0,parseInt(new URLSearchParams(location.search).get('f')||'0')));
+   const f=st.factions.rprx;f.burdenAdj+=[34,26,18,10][fr];f.ap=10-fr*2;
+   lastPileKey='';disp=targets();paintTop();renderCards();
+   if(fr>0)floatNote($('#warehouse'),'📦 -8');
+   paused=true;}
+ if(stage==='alert'){ /* 警报帧: 冷脸卡+木板红抖+仓库红档 */
+   st.factions.rprx.support=11;st.factions.cat.support=44;st.factions.kt.support=38;st.undecided=7;
+   st.factions.rprx.burdenAdj+=22;
+   for(const seg of['user','geek','boss'])st.factions.rprx.cold[seg].phase='grace';
+   st.warn={until:st.t+5,immune:{}};
+   document.body.classList.add('warnSky');
+   const el=$('#banner');el.innerHTML=`${pickRot(WARN_BANNER)}<small>快上伪装 / 换协议藏好</small>`;
+   el.classList.add('on');
+   disp=targets();dispBurden=null;advanceFlows(0.016);
+   paintTop();renderCards();paused=true;}
+ if(stage==='menu'){openSheet('user');paused=true;}
+ if(stage==='drawer'){disp=targets();paintTop();renderCards();openDrawer();paused=true;}
+ if(stage==='swept'){ /* 扫空帧: 负担清零, 大扫除按钮灰「没啥可扫」 */
+   const f=st.factions.rprx;f.burdenAdj-=E.rawBurden(st,f);f.ap=10;
+   openSheet('geek');paused=true;}
+ if(stage==='labels1'||stage==='labels2'){ /* 名字百分比两行定高: 窄(个位)/宽(两位数)零跳对照 */
+   if(stage==='labels1'){st.factions.rprx.support=9;st.factions.cat.support=30;
+     st.factions.kt.support=45;st.undecided=16;}
+   else{st.factions.rprx.support=39;st.factions.cat.support=30;
+     st.factions.kt.support=20;st.undecided=11;}
+   st.factions.rprx.peak=39;disp=targets();paintTop();renderCards();paused=true;}
+ if(stage==='result'){st.t=187;st.factions.rprx.support=4.5;st.factions.cat.support=47;
+   st.factions.kt.support=42;st.undecided=6.5;st.factions.rprx.peak=41;
+   st.flow.rprx={out:120,toRivals:105,toUndecided:15,lateOut:70,lateToRivals:63,byRival:{cat:62,kt:43}};
+   disp=targets();paintTop();renderCards();showResult();paused=true;}
+ paintTop();renderCards();renderTicker();
+ if(stage==='home')paused=true;
+ /* AP离散帧: ap=细丝将满+落点⚡️+1; apgif&f=0..4 睡三连弹逐帧(7→8→9→10满) */
+ if(stage==='ap'||stage==='apgif'){
+   const f=st.factions.rprx;
+   const fr=stage==='ap'?3:Math.min(4,Math.max(0,parseInt(new URLSearchParams(location.search).get('f')||'0')));
+   const frames=[{ap:7,prog:.35,pop:false},{ap:8,prog:.35,pop:true},
+                 {ap:9,prog:.35,pop:true},{ap:10,prog:.35,pop:true},{ap:10,prog:.35,pop:false}];
+   const fr2=stage==='ap'?{ap:7,prog:.86,pop:true}:frames[fr];
+   f.ap=fr2.ap;f.apProg=fr2.prog;apShown=null;pendingApPops=0;
+   disp=targets();paintTop();renderCards();renderTicker();
+   if(fr2.pop)popAp(true);
+   paused=true;
+ }
+ /* 反馈感四帧: burst爆发/trickle余流/bubble气泡飞条/trend趋势/gif逐帧 */
+ if(['burst','trickle','bubble','trend','gif'].includes(stage)){
+   initFlows();disp=targets();
+   const stageFloat=(target,txt)=>{const r=target.getBoundingClientRect();
+     const ft=document.createElement('div');ft.className='floatTxt';ft.textContent=txt;
+     ft.style.color='#2f9e44';ft.style.left=(r.left+r.width*0.3)+'px';ft.style.top=(r.top-24)+'px';
+     document.body.appendChild(ft);};
+   const seedTrend=(seg,delta)=>{const p=PEOPLE.find(x=>x.id===seg),mine=myShare(p);
+     segHist[seg]=[{t:flowClock-10,v:mine-delta},{t:flowClock,v:mine}];};
+   const stageGain=(act,fix,advance)=>{st.factions.rprx.ap=10;st.factions.rprx.funds=200;
+     const b=engineAgg();E.act(st,'rprx',act);
+     const g=queuePlayerGain(b,engineAgg(),act,fix);
+     shareGlowUntil=flowClock+advance+1.4;advanceFlows(advance);
+     disp={...targets(),sup:disp.sup,und:disp.und};
+     paintTop();renderCards();updateBars();return g;};
+   if(stage==='burst'){
+     const g=stageGain('compat','修稳定',0.55);
+     seedTrend('user',2.0);seedTrend('geek',0.4);seedTrend('boss',0.3);updateBars();
+     stageFloat(document.querySelector('.barWrap[data-seg="user"]'),'+'+g.burstPoints.toFixed(1)+'%');
+     paused=true;
+   }
+   if(stage==='trickle'){
+     stageGain('compat','修稳定',3.2);
+     seedTrend('user',2.6);seedTrend('geek',0.6);seedTrend('boss',0.5);updateBars();
+     stageFloat(document.querySelector('.barWrap[data-seg="user"]'),'余流涓涓…');
+     paused=true;
+   }
+   if(stage==='trend'){
+     stageGain('ads','打广告',0.8);
+     seedTrend('user',1.8);seedTrend('geek',-1.2);seedTrend('boss',0.9);updateBars();
+     paused=true;
+   }
+   if(stage==='bubble'||stage==='gif'){
+     st.factions.rprx.ap=10;st.factions.rprx.funds=200;
+     openSheet('user');freezeFly=true;
+     $('#sheet').style.transition='none';void $('#sheet').offsetWidth; /* 摆拍先让菜单落定, 气泡坐标才实 */
+     const f=stage==='gif'?Math.max(0,parseInt(new URLSearchParams(location.search).get('f')||'2')):2;
+     flyFrac=Math.min(1,f/3);
+     const btn=document.querySelector('.bubble .fix:not(:disabled)');
+     if(btn)resolve(btn);
+     advanceFlows(stage==='gif'?f*0.18:0.3);updateBars();
+     if(stage==='gif'&&f>=3){const w=$('#sheet .barWrap');if(w)stageFloat(w,'+2.1%');}
+     paused=true;
+   }
+ }
+}
 </script></body></html>
